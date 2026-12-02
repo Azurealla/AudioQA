@@ -1,0 +1,54 @@
+{
+  "recorded_at_utc": "2026-11-06T17:41:25.3085827Z",
+  "lmstudio_version": "0.4.28.0",
+  "endpoint": "http://127.0.0.1:1234/v1",
+  "selected_model": "meta-llama-3.1-8b-instruct:2",
+  "cpu": "AMD Ryzen 7 7745HX with Radeon Graphics        ",
+  "video_controllers": [
+    "AMD Radeon(TM) Graphics",
+    "NVIDIA GeForce RTX 4070 Laptop GPU"
+  ],
+  "models": [
+    {
+      "id": "meta-llama-3.1-8b-instruct:2",
+      "object": "model",
+      "type": "llm",
+      "publisher": "bartowski",
+      "arch": "llama",
+      "compatibility_type": "gguf",
+      "quantization": "Q4_K_S",
+      "state": "loaded",
+      "max_context_length": 131072,
+      "loaded_context_length": 8192,
+      "capabilities": [
+        "tool_use"
+      ]
+    },
+    {
+      "id": "meta-llama-3.1-8b-instruct",
+      "object": "model",
+      "type": "llm",
+      "publisher": "bartowski",
+      "arch": "llama",
+      "compatibility_type": "gguf",
+      "quantization": "Q4_K_S",
+      "state": "not-loaded",
+      "max_context_length": 131072,
+      "capabilities": [
+        "tool_use"
+      ]
+    },
+    {
+      "id": "text-embedding-nomic-embed-text-v1.5",
+      "object": "model",
+      "type": "embeddings",
+      "publisher": "nomic-ai",
+      "arch": "nomic-bert",
+      "compatibility_type": "gguf",
+      "quantization": "Q4_K_M",
+      "state": "not-loaded",
+      "max_context_length": 2048
+    }
+  ],
+  "evaluated_source_commit": "0e56ea52b97a14bba5dbc7491a58706dc59cc60d"
+}

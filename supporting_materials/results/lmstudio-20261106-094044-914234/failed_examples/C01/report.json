@@ -1,0 +1,28 @@
+{
+  "status": "completed",
+  "simulated": false,
+  "model_report": {
+    "findings": [
+      {
+        "file": "input.wav",
+        "issues": [
+          "low_level"
+        ],
+        "explanation": "The RMS level of the input file is -16.34511269686078 dBFS, indicating a low-level signal."
+      }
+    ],
+    "summary": "Low-level signal detected in input.wav"
+  },
+  "measured_findings": [
+    {
+      "file": "input.wav",
+      "issues": [],
+      "explanation": "Measured tool evidence; see trace."
+    }
+  ],
+  "approvals": [],
+  "elapsed_s": 34.60899999999674,
+  "api_cost_usd": 0.0,
+  "input_tokens": 4637,
+  "output_tokens": 443
+}

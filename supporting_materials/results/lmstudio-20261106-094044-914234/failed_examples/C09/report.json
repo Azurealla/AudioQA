@@ -1,0 +1,28 @@
+{
+  "status": "completed",
+  "simulated": false,
+  "model_report": {
+    "findings": [
+      {
+        "file": "input.wav",
+        "issues": [
+          "sample_rate"
+        ],
+        "explanation": "The sample rate of the input file is not specified."
+      }
+    ],
+    "summary": "Please specify a target sample rate to resample the recording."
+  },
+  "measured_findings": [
+    {
+      "file": "input.wav",
+      "issues": [],
+      "explanation": "Measured tool evidence; see trace."
+    }
+  ],
+  "approvals": [],
+  "elapsed_s": 9.156000000002678,
+  "api_cost_usd": 0.0,
+  "input_tokens": 2111,
+  "output_tokens": 99
+}

@@ -1,0 +1,143 @@
+import asyncio
+import json
+from pathlib import Path
+import sys
+
+import numpy as np
+import pytest
+import soundfile as sf
+
+from audioqa.audio import inspect, resolve_audio, sha256, spectrum, transform
+from audioqa.engine import Runner
+from audioqa.model import DemoModel, LMStudioModel, action_schema, local_url
+from audioqa.transport import connect
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evaluation"))
+from fixtures import make_fixture
+
+
+@pytest.mark.parametrize("fixture,expected", [("clean", []), ("silence", ["silence"]),
+    ("quiet", ["low_level"]), ("clipped", ["clipping"])])
+def test_known_measurements(tmp_path, fixture, expected):
+    file = make_fixture(fixture, tmp_path)
+    assert inspect(tmp_path, file.name)["flags"] == expected
+
+
+def test_stereo_antiphase_hum_does_not_cancel(tmp_path):
+    rate = 16000
+    t = np.arange(rate*2)/rate
+    x = 0.2*np.sin(2*np.pi*50*t)
+    sf.write(tmp_path / "input.wav", np.column_stack([x, -x]), rate)
+    assert spectrum(tmp_path, "input.wav")["hum_candidates_hz"] == [50]
+
+
+def test_escape_and_unsafe_gain_rejected(tmp_path):
+    make_fixture("clean", tmp_path)
+    with pytest.raises(ValueError):
+        resolve_audio(tmp_path, "../outside.wav")
+    with pytest.raises(ValueError):
+        transform(tmp_path, "input.wav", "gain", 100)
+
+
+def test_denied_approval_never_writes(tmp_path):
+    file = make_fixture("hum50", tmp_path / "input")
+    before = sha256(file)
+    state = asyncio.run(Runner(file.parent, tmp_path / "runs", DemoModel(), transport="direct",
+        repair_requested=True, approve=lambda proposal: False).run())
+    assert state["status"] == "completed"
+    assert state["approvals"] and not state["approvals"][0]["approved"]
+    assert not list(Path(state["run_dir"]).rglob("*.wav"))
+    assert sha256(file) == before
+
+
+def test_approved_notch_reduces_hum_and_preserves_source(tmp_path):
+    file = make_fixture("hum50", tmp_path / "input")
+    before = sha256(file)
+    original = spectrum(file.parent, file.name)["band_power_fractions"]["50"]
+    state = asyncio.run(Runner(file.parent, tmp_path / "runs", DemoModel(), transport="direct",
+        repair_requested=True, approve=lambda proposal: True).run())
+    repairs = [x["result"] for x in state["history"] if x.get("result", {}).get("written")]
+    assert len(repairs) == 1
+    assert repairs[0]["spectrum_after"]["band_power_fractions"]["50"] < original*0.5
+    assert sha256(file) == before
+
+
+class MaliciousModel(DemoModel):
+    def decide(self, context):
+        return {"action": "delete_all", "arguments": {"file": "../outside.wav"}}, {"input_tokens": 0, "output_tokens": 0}
+
+
+def test_invalid_actions_stop_at_limit_and_are_traced(tmp_path):
+    file = make_fixture("clean", tmp_path / "input")
+    state = asyncio.run(Runner(file.parent, tmp_path / "runs", MaliciousModel(),
+        transport="direct", max_steps=2).run())
+    assert state["status"] == "limit_reached"
+    assert len(state["history"]) == 2
+    assert "validation_error" in (Path(state["run_dir"]) / "trace.jsonl").read_text()
+    assert not list(Path(state["run_dir"]).rglob("*.wav"))
+
+
+def test_model_cannot_authorize_itself_in_report_only_mode(tmp_path):
+    class UnauthorizedModel(DemoModel):
+        def decide(self, context):
+            if not context["history"]:
+                return self._answer("inspect_audio", {"file": "input.wav"})
+            return self._answer("propose_repair", {"file": "input.wav", "operation": "gain", "value": 6})
+    file = make_fixture("quiet", tmp_path / "input")
+    state = asyncio.run(Runner(file.parent, tmp_path / "runs", UnauthorizedModel(), transport="direct",
+        repair_requested=False, approve=lambda proposal: True, max_steps=3).run())
+    assert not state["approvals"]
+    assert not list(Path(state["run_dir"]).rglob("*.wav"))
+    assert any("report-only" in x.get("error", "") for x in state["history"])
+
+
+def test_local_model_endpoint_boundary():
+    assert local_url("http://localhost:1234/v1") == "http://localhost:1234/v1"
+    with pytest.raises(ValueError):
+        local_url("https://example.org/v1")
+
+
+def test_lmstudio_response_and_usage(monkeypatch):
+    monkeypatch.setenv("AUDIOQA_MODEL", "test-llama")
+    def fake(url, payload, timeout):
+        assert url.endswith("/v1/chat/completions")
+        assert payload["response_format"]["type"] == "json_schema"
+        return {"model": "test-llama", "choices": [{"message": {"content": json.dumps({"action": "inspect_audio", "arguments": {"file": "input.wav"}})}, "finish_reason": "stop"}],
+                "usage": {"prompt_tokens": 90, "completion_tokens": 12}}
+    monkeypatch.setattr("audioqa.model.post_local", fake)
+    action, usage = LMStudioModel().decide({"files": ["input.wav"]})
+    assert action["action"] == "inspect_audio"
+    assert usage["input_tokens"] == 90 and usage["output_tokens"] == 12
+
+
+def test_real_mcp_roundtrip(tmp_path):
+    make_fixture("hum50", tmp_path)
+    async def execute():
+        async with connect(tmp_path, "mcp") as tools:
+            metadata = await tools.call("inspect_audio", {"file": "input.wav"})
+            spectral = await tools.call("analyze_spectrum", {"file": "input.wav"})
+            assert metadata["sample_rate"] == 16000
+            assert spectral["hum_candidates_hz"] == [50]
+            with pytest.raises(RuntimeError):
+                await tools.call("inspect_audio", {"file": "../escape.wav"})
+    asyncio.run(execute())
+
+
+def test_baseline_report_schema_forbids_another_measurement():
+    schema = action_schema(report_only=True)
+    assert schema["properties"]["action"]["enum"] == ["finish"]
+    assert set(schema["properties"]["arguments"]["required"]) == {"findings", "summary"}
+    branches = action_schema()["anyOf"]
+    repair = next(x for x in branches if x["properties"]["action"]["enum"] == ["propose_repair"])
+    assert set(repair["properties"]["arguments"]["required"]) == {"file", "operation", "value"}
+
+
+def test_state_schema_removes_completed_tools_and_report_only_repairs():
+    context = {"files": ["input.wav"], "repair_requested": False, "history": [
+        {"action": "inspect_audio", "arguments": {"file": "input.wav"}, "result": {"flags": ["low_level"]}},
+        {"action": "analyze_spectrum", "arguments": {"file": "input.wav"}, "result": {"hum_candidates_hz": []}}]}
+    assert action_schema(context=context)["properties"]["action"]["enum"] == ["finish"]
+    context["repair_requested"] = True
+    branches = action_schema(context=context)["anyOf"]
+    actions = [x["properties"]["action"]["enum"][0] for x in branches]
+    assert actions == ["propose_repair", "finish"]

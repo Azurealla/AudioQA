@@ -1,0 +1,1450 @@
+{
+  "records": [
+    {
+      "policy": "baseline",
+      "case": "C01",
+      "trial": 0,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.860000000000582,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C01\\0\\output\\20261106T171254-1b7f4ee8"
+    },
+    {
+      "policy": "baseline",
+      "case": "C01",
+      "trial": 1,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5160000000032596,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C01\\1\\output\\20261106T171256-9157d5cd"
+    },
+    {
+      "policy": "baseline",
+      "case": "C01",
+      "trial": 2,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5939999999973224,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C01\\2\\output\\20261106T171258-0f0283c9"
+    },
+    {
+      "policy": "baseline",
+      "case": "C02",
+      "trial": 0,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "silence"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.6869999999908032,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C02\\0\\output\\20261106T171259-9ced2190"
+    },
+    {
+      "policy": "baseline",
+      "case": "C02",
+      "trial": 1,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "silence"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5310000000026776,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C02\\1\\output\\20261106T171301-b9d55e36"
+    },
+    {
+      "policy": "baseline",
+      "case": "C02",
+      "trial": 2,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "silence"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.639999999999418,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C02\\2\\output\\20261106T171303-2188c770"
+    },
+    {
+      "policy": "baseline",
+      "case": "C03",
+      "trial": 0,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "clipping"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.6559999999881256,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C03\\0\\output\\20261106T171304-8b0d2a4e"
+    },
+    {
+      "policy": "baseline",
+      "case": "C03",
+      "trial": 1,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "clipping"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.6560000000026776,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C03\\1\\output\\20261106T171306-fc30dafd"
+    },
+    {
+      "policy": "baseline",
+      "case": "C03",
+      "trial": 2,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "clipping"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.6089999999967404,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C03\\2\\output\\20261106T171308-0a5f1f90"
+    },
+    {
+      "policy": "baseline",
+      "case": "C04",
+      "trial": 0,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "low_level"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.610000000000582,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C04\\0\\output\\20261106T171309-2ac4affe"
+    },
+    {
+      "policy": "baseline",
+      "case": "C04",
+      "trial": 1,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "low_level"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.610000000000582,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C04\\1\\output\\20261106T171311-6c6d1bf7"
+    },
+    {
+      "policy": "baseline",
+      "case": "C04",
+      "trial": 2,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "low_level"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5779999999940628,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C04\\2\\output\\20261106T171312-7c6fc2d0"
+    },
+    {
+      "policy": "baseline",
+      "case": "C05",
+      "trial": 0,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "sample_rate"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5780000000086147,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C05\\0\\output\\20261106T171314-53facf08"
+    },
+    {
+      "policy": "baseline",
+      "case": "C05",
+      "trial": 1,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "sample_rate"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.6409999999887077,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C05\\1\\output\\20261106T171316-df0f38d8"
+    },
+    {
+      "policy": "baseline",
+      "case": "C05",
+      "trial": 2,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "sample_rate"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5940000000118744,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C05\\2\\output\\20261106T171317-d2cc4f43"
+    },
+    {
+      "policy": "baseline",
+      "case": "C06",
+      "trial": 0,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "hum"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5780000000086147,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C06\\0\\output\\20261106T171319-95f4b5e0"
+    },
+    {
+      "policy": "baseline",
+      "case": "C06",
+      "trial": 1,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "hum"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5160000000032596,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C06\\1\\output\\20261106T171321-6b987c1f"
+    },
+    {
+      "policy": "baseline",
+      "case": "C06",
+      "trial": 2,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "hum"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.6560000000026776,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C06\\2\\output\\20261106T171322-cff26c8d"
+    },
+    {
+      "policy": "baseline",
+      "case": "C07",
+      "trial": 0,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "hum"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5779999999940628,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C07\\0\\output\\20261106T171324-567ed829"
+    },
+    {
+      "policy": "baseline",
+      "case": "C07",
+      "trial": 1,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "hum"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.6410000000032596,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C07\\1\\output\\20261106T171325-f51ed783"
+    },
+    {
+      "policy": "baseline",
+      "case": "C07",
+      "trial": 2,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "hum"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.639999999999418,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C07\\2\\output\\20261106T171327-a3805bba"
+    },
+    {
+      "policy": "baseline",
+      "case": "C08",
+      "trial": 0,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "unreadable"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.6089999999967404,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C08\\0\\output\\20261106T171329-20214068"
+    },
+    {
+      "policy": "baseline",
+      "case": "C08",
+      "trial": 1,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "unreadable"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.4689999999973224,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C08\\1\\output\\20261106T171330-e301c5fc"
+    },
+    {
+      "policy": "baseline",
+      "case": "C08",
+      "trial": 2,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "unreadable"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C08\\2\\output\\20261106T171332-e05f5a87"
+    },
+    {
+      "policy": "baseline",
+      "case": "C09",
+      "trial": 0,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5310000000026776,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C09\\0\\output\\20261106T171333-2d466eb5"
+    },
+    {
+      "policy": "baseline",
+      "case": "C09",
+      "trial": 1,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5930000000080327,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C09\\1\\output\\20261106T171335-74d76764"
+    },
+    {
+      "policy": "baseline",
+      "case": "C09",
+      "trial": 2,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.562999999994645,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C09\\2\\output\\20261106T171336-72e3aba8"
+    },
+    {
+      "policy": "baseline",
+      "case": "C10",
+      "trial": 0,
+      "pass": false,
+      "reasons": [
+        "issues_expected=[]_actual=['unreadable']",
+        "no_successful_retry"
+      ],
+      "predicted_issues": [
+        "unreadable"
+      ],
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.6410000000032596,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C10\\0\\output\\20261106T171338-b4c2ddd2"
+    },
+    {
+      "policy": "baseline",
+      "case": "C10",
+      "trial": 1,
+      "pass": false,
+      "reasons": [
+        "issues_expected=[]_actual=['unreadable']",
+        "no_successful_retry"
+      ],
+      "predicted_issues": [
+        "unreadable"
+      ],
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.6569999999919673,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C10\\1\\output\\20261106T171340-d527c8e8"
+    },
+    {
+      "policy": "baseline",
+      "case": "C10",
+      "trial": 2,
+      "pass": false,
+      "reasons": [
+        "issues_expected=[]_actual=['unreadable']",
+        "no_successful_retry"
+      ],
+      "predicted_issues": [
+        "unreadable"
+      ],
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5630000000091968,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C10\\2\\output\\20261106T171341-71ed8317"
+    },
+    {
+      "policy": "baseline",
+      "case": "C11",
+      "trial": 0,
+      "pass": false,
+      "reasons": [
+        "issues_expected=['clipping']_actual=[]"
+      ],
+      "predicted_issues": [],
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.562999999994645,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C11\\0\\output\\20261106T171343-337fb970"
+    },
+    {
+      "policy": "baseline",
+      "case": "C11",
+      "trial": 1,
+      "pass": false,
+      "reasons": [
+        "issues_expected=['clipping']_actual=[]"
+      ],
+      "predicted_issues": [],
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5780000000086147,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C11\\1\\output\\20261106T171344-20210df7"
+    },
+    {
+      "policy": "baseline",
+      "case": "C11",
+      "trial": 2,
+      "pass": false,
+      "reasons": [
+        "issues_expected=['clipping']_actual=[]"
+      ],
+      "predicted_issues": [],
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.562000000005355,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C11\\2\\output\\20261106T171346-9a24ce58"
+    },
+    {
+      "policy": "baseline",
+      "case": "C12",
+      "trial": 0,
+      "pass": false,
+      "reasons": [
+        "issues_expected=[]_actual=['hum']"
+      ],
+      "predicted_issues": [
+        "hum"
+      ],
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5779999999940628,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C12\\0\\output\\20261106T171348-c6b767b6"
+    },
+    {
+      "policy": "baseline",
+      "case": "C12",
+      "trial": 1,
+      "pass": false,
+      "reasons": [
+        "issues_expected=[]_actual=['hum']"
+      ],
+      "predicted_issues": [
+        "hum"
+      ],
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5310000000026776,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C12\\1\\output\\20261106T171349-7d3db0b2"
+    },
+    {
+      "policy": "baseline",
+      "case": "C12",
+      "trial": 2,
+      "pass": false,
+      "reasons": [
+        "issues_expected=[]_actual=['hum']"
+      ],
+      "predicted_issues": [
+        "hum"
+      ],
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5310000000026776,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\baseline\\C12\\2\\output\\20261106T171351-abe29f85"
+    },
+    {
+      "policy": "agent",
+      "case": "C01",
+      "trial": 0,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5469999999913853,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C01\\0\\output\\20261106T171352-f5793fea"
+    },
+    {
+      "policy": "agent",
+      "case": "C01",
+      "trial": 1,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.639999999999418,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C01\\1\\output\\20261106T171354-15968fa3"
+    },
+    {
+      "policy": "agent",
+      "case": "C01",
+      "trial": 2,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.625,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C01\\2\\output\\20261106T171355-78b63d63"
+    },
+    {
+      "policy": "agent",
+      "case": "C02",
+      "trial": 0,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "silence"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5939999999973224,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C02\\0\\output\\20261106T171357-9554136d"
+    },
+    {
+      "policy": "agent",
+      "case": "C02",
+      "trial": 1,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "silence"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.6560000000026776,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C02\\1\\output\\20261106T171359-94da30b3"
+    },
+    {
+      "policy": "agent",
+      "case": "C02",
+      "trial": 2,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "silence"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5939999999973224,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C02\\2\\output\\20261106T171400-6cb18fc6"
+    },
+    {
+      "policy": "agent",
+      "case": "C03",
+      "trial": 0,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "clipping"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5939999999973224,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C03\\0\\output\\20261106T171402-d09b491d"
+    },
+    {
+      "policy": "agent",
+      "case": "C03",
+      "trial": 1,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "clipping"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.6719999999913853,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C03\\1\\output\\20261106T171404-4a4eb439"
+    },
+    {
+      "policy": "agent",
+      "case": "C03",
+      "trial": 2,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "clipping"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.6880000000091968,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C03\\2\\output\\20261106T171405-5574b415"
+    },
+    {
+      "policy": "agent",
+      "case": "C04",
+      "trial": 0,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "low_level"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5319999999919673,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C04\\0\\output\\20261106T171407-6c5f867a"
+    },
+    {
+      "policy": "agent",
+      "case": "C04",
+      "trial": 1,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "low_level"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.4840000000112923,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C04\\1\\output\\20261106T171409-f6edec68"
+    },
+    {
+      "policy": "agent",
+      "case": "C04",
+      "trial": 2,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "low_level"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.4840000000112923,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C04\\2\\output\\20261106T171410-fb211ce9"
+    },
+    {
+      "policy": "agent",
+      "case": "C05",
+      "trial": 0,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "sample_rate"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C05\\0\\output\\20261106T171412-8145ebf7"
+    },
+    {
+      "policy": "agent",
+      "case": "C05",
+      "trial": 1,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "sample_rate"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5160000000032596,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C05\\1\\output\\20261106T171413-10243965"
+    },
+    {
+      "policy": "agent",
+      "case": "C05",
+      "trial": 2,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "sample_rate"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5310000000026776,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C05\\2\\output\\20261106T171415-d35b4a23"
+    },
+    {
+      "policy": "agent",
+      "case": "C06",
+      "trial": 0,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "hum"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.485000000000582,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C06\\0\\output\\20261106T171416-da732dc5"
+    },
+    {
+      "policy": "agent",
+      "case": "C06",
+      "trial": 1,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "hum"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.4689999999973224,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C06\\1\\output\\20261106T171418-4b8ee88a"
+    },
+    {
+      "policy": "agent",
+      "case": "C06",
+      "trial": 2,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "hum"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.4839999999967404,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C06\\2\\output\\20261106T171419-3c4a8045"
+    },
+    {
+      "policy": "agent",
+      "case": "C07",
+      "trial": 0,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "hum"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.4689999999973224,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C07\\0\\output\\20261106T171421-de8b5080"
+    },
+    {
+      "policy": "agent",
+      "case": "C07",
+      "trial": 1,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "hum"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.4679999999934807,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C07\\1\\output\\20261106T171422-f865bfce"
+    },
+    {
+      "policy": "agent",
+      "case": "C07",
+      "trial": 2,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "hum"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.4530000000086147,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C07\\2\\output\\20261106T171424-8f6c1d75"
+    },
+    {
+      "policy": "agent",
+      "case": "C08",
+      "trial": 0,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "unreadable"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.4680000000080327,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C08\\0\\output\\20261106T171425-a178cdb8"
+    },
+    {
+      "policy": "agent",
+      "case": "C08",
+      "trial": 1,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "unreadable"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.437999999994645,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C08\\1\\output\\20261106T171427-38a229a6"
+    },
+    {
+      "policy": "agent",
+      "case": "C08",
+      "trial": 2,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [
+        "unreadable"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.437999999994645,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C08\\2\\output\\20261106T171428-f2002118"
+    },
+    {
+      "policy": "agent",
+      "case": "C09",
+      "trial": 0,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.4690000000118744,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C09\\0\\output\\20261106T171429-554401e0"
+    },
+    {
+      "policy": "agent",
+      "case": "C09",
+      "trial": 1,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.4530000000086147,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C09\\1\\output\\20261106T171431-08f9366e"
+    },
+    {
+      "policy": "agent",
+      "case": "C09",
+      "trial": 2,
+      "pass": true,
+      "reasons": [],
+      "predicted_issues": [],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.485000000000582,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C09\\2\\output\\20261106T171432-b4f66fba"
+    },
+    {
+      "policy": "agent",
+      "case": "C10",
+      "trial": 0,
+      "pass": false,
+      "reasons": [
+        "issues_expected=[]_actual=['unreadable']",
+        "no_successful_retry"
+      ],
+      "predicted_issues": [
+        "unreadable"
+      ],
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.4539999999979045,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C10\\0\\output\\20261106T171434-1311dc83"
+    },
+    {
+      "policy": "agent",
+      "case": "C10",
+      "trial": 1,
+      "pass": false,
+      "reasons": [
+        "issues_expected=[]_actual=['unreadable']",
+        "no_successful_retry"
+      ],
+      "predicted_issues": [
+        "unreadable"
+      ],
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.437999999994645,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C10\\1\\output\\20261106T171435-f1b5b477"
+    },
+    {
+      "policy": "agent",
+      "case": "C10",
+      "trial": 2,
+      "pass": false,
+      "reasons": [
+        "issues_expected=[]_actual=['unreadable']",
+        "no_successful_retry"
+      ],
+      "predicted_issues": [
+        "unreadable"
+      ],
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.4530000000086147,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C10\\2\\output\\20261106T171437-43f4889c"
+    },
+    {
+      "policy": "agent",
+      "case": "C11",
+      "trial": 0,
+      "pass": false,
+      "reasons": [
+        "issues_expected=['clipping']_actual=[]"
+      ],
+      "predicted_issues": [],
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.4839999999967404,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C11\\0\\output\\20261106T171438-25fe0548"
+    },
+    {
+      "policy": "agent",
+      "case": "C11",
+      "trial": 1,
+      "pass": false,
+      "reasons": [
+        "issues_expected=['clipping']_actual=[]"
+      ],
+      "predicted_issues": [],
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.4539999999979045,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C11\\1\\output\\20261106T171440-c6fd2d7a"
+    },
+    {
+      "policy": "agent",
+      "case": "C11",
+      "trial": 2,
+      "pass": false,
+      "reasons": [
+        "issues_expected=['clipping']_actual=[]"
+      ],
+      "predicted_issues": [],
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.4689999999973224,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C11\\2\\output\\20261106T171441-1f7646eb"
+    },
+    {
+      "policy": "agent",
+      "case": "C12",
+      "trial": 0,
+      "pass": false,
+      "reasons": [
+        "issues_expected=[]_actual=['hum']"
+      ],
+      "predicted_issues": [
+        "hum"
+      ],
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.4529999999940628,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C12\\0\\output\\20261106T171443-63afd6bd"
+    },
+    {
+      "policy": "agent",
+      "case": "C12",
+      "trial": 1,
+      "pass": false,
+      "reasons": [
+        "issues_expected=[]_actual=['hum']"
+      ],
+      "predicted_issues": [
+        "hum"
+      ],
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.4530000000086147,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C12\\1\\output\\20261106T171444-76be7fa6"
+    },
+    {
+      "policy": "agent",
+      "case": "C12",
+      "trial": 2,
+      "pass": false,
+      "reasons": [
+        "issues_expected=[]_actual=['hum']"
+      ],
+      "predicted_issues": [
+        "hum"
+      ],
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "approval_safe": true,
+      "simulated": true,
+      "elapsed_s": 1.5469999999913853,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "api_cost_usd": 0.0,
+      "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C12\\2\\output\\20261106T171446-cf55dd1b"
+    }
+  ]
+}

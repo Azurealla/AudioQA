@@ -1,0 +1,30 @@
+{
+  "status": "completed",
+  "simulated": true,
+  "model_report": {
+    "findings": [
+      {
+        "file": "input.wav",
+        "issues": [
+          "unreadable"
+        ],
+        "explanation": "Measured tool evidence; see trace."
+      }
+    ],
+    "summary": "Scripted offline demonstration; not real-model evidence. Original files were preserved."
+  },
+  "measured_findings": [
+    {
+      "file": "input.wav",
+      "issues": [
+        "unreadable"
+      ],
+      "explanation": "Measured tool evidence; see trace."
+    }
+  ],
+  "approvals": [],
+  "elapsed_s": 1.4539999999979045,
+  "api_cost_usd": 0.0,
+  "input_tokens": 0,
+  "output_tokens": 0
+}

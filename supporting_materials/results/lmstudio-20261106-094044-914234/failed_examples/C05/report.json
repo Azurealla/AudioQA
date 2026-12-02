@@ -1,0 +1,28 @@
+{
+  "status": "completed",
+  "simulated": false,
+  "model_report": {
+    "findings": [
+      {
+        "file": "input.wav",
+        "issues": [
+          "sample_rate"
+        ],
+        "explanation": "The sample rate of the input file is 48000 Hz, which does not match the target rate of 16000 Hz."
+      }
+    ],
+    "summary": "Conversion to 16000 Hz may be necessary due to mismatched sample rates."
+  },
+  "measured_findings": [
+    {
+      "file": "input.wav",
+      "issues": [],
+      "explanation": "Measured tool evidence; see trace."
+    }
+  ],
+  "approvals": [],
+  "elapsed_s": 43.312999999994645,
+  "api_cost_usd": 0.0,
+  "input_tokens": 5579,
+  "output_tokens": 563
+}
