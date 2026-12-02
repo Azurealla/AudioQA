@@ -1,24 +1,38 @@
-# AudioQA Application
+# AudioQA Application (V2)
 
 A Python CLI for WAV quality diagnosis and approved processing. Python 3.11+ is required.
 
 Run these commands from this `app/` directory:
 
-```powershell
-python -m venv .venv
-.venv/Scripts/python -m pip install -e ".[dev]"
-.venv/Scripts/python scripts/make_demo.py
-.venv/Scripts/python -m audioqa.cli data/generated/hum50 --model demo --transport mcp --repair
+```bash
+python3 -m venv .venv
+source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+cp .env.example .env       # Windows: Copy-Item .env.example .env
+python scripts/make_demo.py
+python -m audioqa.cli data/generated/hum50 --model demo --transport mcp --repair
 ```
 
-Approve each output by typing `yes`; any other answer denies it. Open the printed `report.html` path to inspect the results and play processed audio. Demo mode is scripted, not LLM evaluation, but uses real DSP and MCP tools.
+Approve each output by typing `yes`; any other answer denies it. Open the printed `report.html` path. Demo mode is scripted, not LLM evaluation, but uses real DSP and MCP tools.
 
-For actual model inference, start LM Studio, copy `.env.example` to `.env`, set `AUDIOQA_MODEL` to the loaded model identifier, and replace `--model demo` with `--model lmstudio`.
+### Resume and memory
 
-```powershell
-.venv/Scripts/python -m pytest -q
-.venv/Scripts/python evaluation/run.py --model demo --transport mcp --trials 3
-.venv/Scripts/python evaluation/run.py --model lmstudio --transport mcp --trials 3
+```bash
+# After an interrupted run:
+python -m audioqa.cli --resume runs/<run_dir> --model demo --transport mcp
+
+# Cross-run preferred target rate (advisory only; never authorizes writes):
+python -m audioqa.cli --show-memory
+python -m audioqa.cli --set-memory-target-rate 16000
+python -m audioqa.cli --clear-memory
 ```
 
-See [setup and evaluation](../supporting_materials/SETUP_AND_EVALUATION.md), [architecture](../supporting_materials/ARCHITECTURE.md), [known failures](../supporting_materials/ACTUAL_FAILURE_ANALYSIS.md), and [improvement plan](../supporting_materials/IMPROVEMENT_PLAN.md). Originals are preserved. Model weights are not included. `requirements.txt` records the original Windows environment; use `pyproject.toml` on other platforms. Local API fees exclude hardware and electricity.
+For actual model inference, start LM Studio, set `AUDIOQA_MODEL` in `.env`, and use `--model lmstudio`.
+
+```bash
+python -m pytest -q
+python evaluation/run.py --model demo --transport direct --trials 3
+python evaluation/run.py --model lmstudio --transport mcp --trials 3
+```
+
+See [setup and evaluation](../supporting_materials/SETUP_AND_EVALUATION.md), [architecture](../supporting_materials/ARCHITECTURE.md), [V2 results](../supporting_materials/V2_RESULTS.md), and [before/after C01–C05](../supporting_materials/BEFORE_AFTER_C01_C05.md). Originals are preserved. Model weights are not included.

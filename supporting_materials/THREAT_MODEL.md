@@ -1,4 +1,4 @@
-# First-version access, approval and security
+# Access, approval and security (V2)
 
 ## Access and changes
 
@@ -18,6 +18,11 @@ Filenames, request details and tool outputs may contain untrusted text. The syst
 - A single in-flight model request can exceed the token budget checked between calls. Request output is bounded; provider timeouts bound waiting. Human approval waiting can exceed the agent's wall-clock budget.
 - Traces can contain filenames, requests and measurement details. They are local files with normal user permissions, without encryption or automated redaction. Review before sharing private recordings or logs.
 - A 50/60 Hz component may be intended content; clipping-like samples are imperfect evidence; low RMS is not always a defect. Automated checks do not prove perceptual quality.
-- V1 has no cross-run memory or interruption recovery. Saved state is evidence, not a claim of safe resume.
+- Cross-run memory stores only preferred_target_rate and never authorizes writes; users can clear or overwrite it. Resume skips completed external actions but cannot defend against concurrent filesystem tampering.
 
-Tests exercise traversal rejection, host approval, invalid actions, local endpoints and real MCP calls. They are not a complete adversarial security audit. Final-version malicious-content evaluation remains future work.
+Tests exercise traversal rejection, host approval, invalid actions, local endpoints and real MCP calls. They are not a complete adversarial security audit. Final cases C20/C22 exercise malicious outside content and request injection; host allowlisting and approval remain authoritative.
+
+
+## Memory rule
+
+Kept across runs: last user-supplied or approved resample target (`preferred_target_rate`). Correction/deletion: `--set-memory-target-rate`, `--clear-memory`, or edit/delete the memory JSON. The value is shown as `remembered_target_rate` for clarification only.

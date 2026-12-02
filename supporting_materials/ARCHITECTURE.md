@@ -1,11 +1,11 @@
-# First-version architecture
+# Final-oriented architecture (V2)
 
 ```mermaid
 flowchart TD
-    USER["User"] -->|"Request / Target rate"| CLI["CLI"]
-    CLI --> HOST["Agent Loop<br/>Validation / Limits"]
+    USER["User"] -->|"Request / Target rate / Resume"| CLI["CLI"]
+    CLI --> HOST["Agent Loop<br/>Validation / Limits / Resume"]
 
-    HOST -->|"Context"| MODEL["Local LLM<br/>Llama / LM Studio"]
+    HOST -->|"Context"| MODEL["Local LLM<br/>Llama / LM Studio / Demo"]
     MODEL -->|"Actions"| HOST
 
     HOST <-->|"MCP stdio"| MCP["MCP Server<br/>Read-only"]
@@ -13,6 +13,9 @@ flowchart TD
     MCP <-->|"Spectrum"| SPECTRUM["analyze_spectrum<br/>50 / 60 Hz"]
     INPUT[("Original WAVs")] --> INSPECT
     INPUT --> SPECTRUM
+
+    HOST -->|"Bind trusted target_rate"| INSPECT
+    HOST -->|"Evidence reconcile on finish"| HOST
 
     HOST -->|"Repair request"| PREP["Repair Preview<br/>Gain / Notch / Resample"]
     INPUT --> PREP
@@ -23,12 +26,14 @@ flowchart TD
     WRITE --> OUTPUT[("Processed WAVs")]
     WRITE -->|"Results"| HOST
 
-    HOST --> STATE[("State<br/>state.json")]
+    HOST <-->|"Save / restore"| STATE[("State<br/>state.json")]
+    HOST <-->|"Advisory only"| MEMORY[("Memory<br/>preferred_target_rate")]
     HOST --> TRACE[("Traces<br/>trace.jsonl")]
     HOST --> REPORT["Report<br/>JSON / HTML"]
     OUTPUT -.->|"Playback"| REPORT
+    USER -->|"--clear-memory / edit JSON"| MEMORY
 
-    CASES["12 Test Cases"] --> EVAL["Evaluation<br/>Baseline vs Agent<br/>pass@k / pass^k"]
+    CASES["22 Test Cases<br/>held-out / deny / resume / injection"] --> EVAL["Evaluation<br/>Baseline vs Agent<br/>pass@k / pass^k"]
     EVAL -.->|"Trials"| HOST
     STATE --> EVAL
     REPORT --> EVAL
@@ -42,7 +47,7 @@ flowchart TD
     class USER,CLI interface;
     class HOST,MODEL agent;
     class MCP,INSPECT,SPECTRUM,PREP,WRITE tool;
-    class INPUT,OUTPUT,STATE,TRACE storage;
+    class INPUT,OUTPUT,STATE,TRACE,MEMORY storage;
     class APPROVAL approval;
     class REPORT,CASES,EVAL result;
 ```
@@ -59,3 +64,11 @@ flowchart TD
 Default limits: 24 actions, 180 seconds of agent work, 30,000 reported model tokens, 1,200 output tokens per model call, 15 seconds per measurement call. Approval waiting is human-paced and can exceed the wall-clock limit; no further model action starts once the limit is reached. The model token limit is checked between calls; one in-flight request can cross it. State snapshots in V1 support inspection only, not resuming. There is no cross-run memory.
 
 No audio write tool is exposed through MCP. Model and tool requests cannot approve themselves. Every approved repair is an independent alternative from the original; this version does not compose a multi-stage repair chain. Local reports and diagnostic logs are app-generated outputs; original user audio is never overwritten.
+
+
+## V2 control points
+
+- **Host-bound target_rate:** when the user supplies a target, the host injects it into `inspect_audio` even if the model omits the argument.
+- **Evidence reconcile:** finish findings cannot keep objective labels absent from measurement flags.
+- **Resume:** `--resume RUN_DIR` restores `state.json` and continues; identical completed external actions are not re-executed.
+- **Memory:** `preferred_target_rate` in `AUDIOQA_MEMORY_PATH` / `~/.audioqa/memory.json`; `--show-memory`, `--set-memory-target-rate`, `--clear-memory`.

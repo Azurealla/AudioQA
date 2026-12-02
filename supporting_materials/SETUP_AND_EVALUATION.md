@@ -1,5 +1,18 @@
 # Setup and evaluation instructions
 
+
+## Install (Linux / macOS)
+
+```bash
+cd app
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+cp .env.example .env
+python scripts/make_demo.py
+python -m pytest -q
+```
+
 ## Install (Windows PowerShell)
 
 With Python 3.11 or newer installed, first open a terminal in the `app/` directory of this submission. Run all commands below from `app/`:
@@ -43,7 +56,7 @@ The second command asks approval before writing the processed WAV. Type exactly 
 .venv/Scripts/python evaluation/run.py --model lmstudio --transport mcp --trials 3
 ```
 
-The two-case command is an integration smoke test, not the required complete evaluation. The full comparison executes 12 cases x 3 trials x 2 policies = 72 runs. Each run has 24-action/180-second/30,000-token limits, so the conservative time envelope is up to 3.6 hours plus process/approval overhead; actual local speed depends on hardware and model. Start with the smoke test. Local inference has no API fee; hardware/electricity costs are excluded. Tokens and elapsed time are still reported. Do not connect an unreviewed paid proxy: V1 accepts local HTTP endpoints only.
+The two-case command is an integration smoke test, not the required complete evaluation. The full comparison executes 22 cases x 3 trials x 2 policies = 132 runs. Each run has 24-action/180-second/30,000-token limits, so the conservative time envelope is up to 3.6 hours plus process/approval overhead; actual local speed depends on hardware and model. Start with the smoke test. Local inference has no API fee; hardware/electricity costs are excluded. Tokens and elapsed time are still reported. Do not connect an unreviewed paid proxy: V1 accepts local HTTP endpoints only.
 
 Optional Ollama adapter: set `AUDIOQA_MODEL`, `AUDIOQA_OLLAMA_URL`, and use `--model ollama`. No model is automatically downloaded by this project.
 
@@ -73,3 +86,14 @@ The plan is provided as `../PLAN_V1.md`; no PDF build is needed. Previously save
 
 - [MCP Python SDK v1](https://github.com/modelcontextprotocol/python-sdk/tree/v1.x): SDK APIs, used with `<2` dependency bound.
 - [LM Studio structured output](https://lmstudio.ai/docs/developer/openai-compat/structured-output): local schema-constrained chat responses.
+
+
+## Resume and memory (V2)
+
+Interrupted runs write `status: interrupted` in `state.json`. Resume without repeating completed external tool calls:
+
+```bash
+python -m audioqa.cli --resume runs/<run_dir> --model demo --transport mcp
+```
+
+Memory file (`AUDIOQA_MEMORY_PATH` or `~/.audioqa/memory.json`) stores `preferred_target_rate` only. Clear or overwrite with `--clear-memory` / `--set-memory-target-rate`. Evaluation resets memory before every trial.
