@@ -143,7 +143,7 @@ class Runner:
                 remembered = self.memory["preferred_target_rate"]
                 # Advisory only: exposed in state for clarification / UI; not auto-bound
                 # as an explicit user target unless the caller opts in.
-            self.state = {"version": "0.2.0", "status": "running", "files": self.files,
+            self.state = {"version": "0.3.0", "status": "running", "files": self.files,
                           "target_rate": target_rate, "target_rate_source": source,
                           "remembered_target_rate": remembered,
                           "repair_requested": bool(repair_requested),
@@ -372,5 +372,5 @@ class Runner:
             if path.exists():
                 escaped = html.escape(decision["output"], quote=True)
                 links.append(f'<p>{escaped}<br><audio controls src="{escaped}"></audio></p>')
-        page = f'<!doctype html><html lang="en"><meta charset="utf-8"><title>AudioQA report</title><style>body{{font:16px system-ui;max-width:960px;margin:40px auto;padding:20px;background:#f5f7fb;color:#172238}}pre{{white-space:pre-wrap;background:white;padding:24px;border-radius:12px}}h1{{color:#155e75}}</style><h1>AudioQA v0.2</h1><p>{label}</p><p>Threshold-based diagnostics; candidate hum is not a confirmed hardware diagnosis. Originals preserved. Progress can be resumed; memory is advisory only.</p>{"".join(links)}<pre>{content}</pre></html>'
+        page = f'<!doctype html><html lang="en"><meta charset="utf-8"><title>AudioQA report</title><style>body{{font:16px system-ui;max-width:960px;margin:40px auto;padding:20px;background:#f5f7fb;color:#172238}}pre{{white-space:pre-wrap;background:white;padding:24px;border-radius:12px}}h1{{color:#155e75}}</style><h1>AudioQA v0.3</h1><p>{label}</p><p>Threshold-based diagnostics; candidate hum is not a confirmed hardware diagnosis. Originals preserved. Progress can be resumed; memory is advisory only. Web console available via audioqa.web.</p>{"".join(links)}<pre>{content}</pre></html>'
         (self.run_dir / "report.html").write_text(page, encoding="utf-8")

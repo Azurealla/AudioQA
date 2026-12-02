@@ -1,8 +1,6 @@
-# AudioQA Application (V2)
+# AudioQA Application (V3)
 
-A Python CLI for WAV quality diagnosis and approved processing. Python 3.11+ is required.
-
-Run these commands from this `app/` directory:
+Python 3.11+ CLI **and** FastAPI web console for WAV quality diagnosis with approved processing.
 
 ```bash
 python3 -m venv .venv
@@ -10,6 +8,20 @@ source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
 cp .env.example .env       # Windows: Copy-Item .env.example .env
 python scripts/make_demo.py
+```
+
+## Web console (full workflow)
+
+```bash
+python -m audioqa.web
+# open http://127.0.0.1:8765
+```
+
+Upload or pick library audio, visualize waveform/spectrum, run agent/baseline against demo / DeepSeek / LM Studio / Ollama, approve repairs in the browser, and read report + trace + cost.
+
+## CLI
+
+```bash
 python -m audioqa.cli data/generated/hum50 --model demo --transport mcp --repair
 ```
 
@@ -18,29 +30,20 @@ Approve each output by typing `yes`; any other answer denies it. Open the printe
 ### Resume and memory
 
 ```bash
-# After an interrupted run:
 python -m audioqa.cli --resume runs/<run_dir> --model demo --transport mcp
-
-# Cross-run preferred target rate (advisory only; never authorizes writes):
 python -m audioqa.cli --show-memory
 python -m audioqa.cli --set-memory-target-rate 16000
 python -m audioqa.cli --clear-memory
 ```
 
-For actual model inference, start LM Studio, set `AUDIOQA_MODEL` in `.env`, and use `--model lmstudio`.
+### Providers
 
-Optional remote DeepSeek (OpenAI-compatible chat completions; context leaves the machine):
-
-```bash
-# .env: DEEPSEEK_API_KEY=...  AUDIOQA_MODEL=deepseek-chat  DEEPSEEK_BASE_URL=https://api.deepseek.com
-python -m audioqa.cli data/generated/hum50 --model deepseek --transport mcp
-python evaluation/run.py --model deepseek --transport direct --cases C01 --trials 1
-```
+- LM Studio: start the local server, set `AUDIOQA_MODEL`, use `--model lmstudio`
+- DeepSeek: set `DEEPSEEK_API_KEY` (see `.env.example`), use `--model deepseek`
 
 ```bash
 python -m pytest -q
 python evaluation/run.py --model demo --transport direct --trials 3
-python evaluation/run.py --model lmstudio --transport mcp --trials 3
 ```
 
-See [setup and evaluation](../supporting_materials/SETUP_AND_EVALUATION.md), [architecture](../supporting_materials/ARCHITECTURE.md), [V2 results](../supporting_materials/V2_RESULTS.md), and [before/after C01–C05](../supporting_materials/BEFORE_AFTER_C01_C05.md). Originals are preserved. Model weights are not included.
+See [setup](../docs/SETUP_AND_EVALUATION.md), [architecture](../docs/ARCHITECTURE.md), [V2 results](../docs/V2_RESULTS.md), and archived notes in [Past Review](../Past%20Review/). Originals are preserved. Model weights are not included.

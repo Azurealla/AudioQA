@@ -23,7 +23,7 @@ V1 demo scripted batch also failed C10/C11/C12 for unrelated reasons (`demo-2026
 | Demo eval overall agent `pass@3` | **0.955** (21/22; only C11 stress case fails) |
 | Held-out C13–C17 `pass@3` | **1.000** |
 
-Batch: `app/evaluation/results/demo-20261202-003333-028ab4/` (also mirrored under `supporting_materials/results/`).
+Batch: `app/evaluation/results/demo-20261202-003333-028ab4/` (also mirrored under `results/v2/demo-20261202-003333-028ab4/`).
 
 ## Keep / undo decision
 

@@ -95,7 +95,7 @@ For each case, with exactly k trials: `pass@k` is 1 when any trial passes; `pass
 
 ## Submission layout and version
 
-The plan is provided as `../PLAN_V1.md`; no PDF build is needed. Previously saved evaluation evidence is in `../supporting_materials/results/`. New evaluation runs write to `app/evaluation/results/` relative to the submission root. See `../VERSION.md` for existing source tags and the scope of this export.
+Plans are provided as `../PLAN_V1.md`, `../PLAN_V2.md`, and `../PLAN_V3.md`; no PDF build is needed. Previously saved evaluation evidence is versioned under `../results/v1/`, `../results/v2/`, and `../results/v3/`. New evaluation runs write to `app/evaluation/results/` (gitignored). Historical write-ups live in `../Past Review/`. See `../VERSION.md` for tags and scope.
 
 ## Implementation references
 
