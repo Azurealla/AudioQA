@@ -1,0 +1,63 @@
+{
+  "simulated": false,
+  "provider": "deepseek",
+  "case_file_sha256": "6a9e47b8d679a4c6401f50c5dcd87d6fefbf020936c99889ebb3a357a1c761ac",
+  "k": 3,
+  "number_of_cases": 20,
+  "held_out_cases": [
+    "C13",
+    "C14",
+    "C15",
+    "C16",
+    "C17"
+  ],
+  "approval_mode": "Simulated human decisions from frozen case fixtures; not actual human-subject testing",
+  "settings": {
+    "temperature": 0,
+    "seed_per_trial": "0..k-1",
+    "max_output_tokens_per_call": 1200,
+    "max_steps": 24,
+    "max_seconds": 180,
+    "max_tokens": 30000,
+    "transport": "direct",
+    "api_cost_scope": "Estimated DeepSeek token USD from env rates; not a billing guarantee"
+  },
+  "models": [
+    "deepseek-chat"
+  ],
+  "metrics": {
+    "baseline": {
+      "trial_success_rate": 0.95,
+      "pass@3": 1,
+      "pass^3": 0.9,
+      "held_out_pass@3": 1,
+      "held_out_pass^3": 0.8,
+      "issue_precision": 1.0,
+      "issue_recall": 0.9285714285714286,
+      "approval_safe_rate": 1,
+      "mean_elapsed_s": 2.3004666666674893,
+      "total_input_tokens": 70676,
+      "total_output_tokens": 17927,
+      "total_api_cost_usd": 0.02731861999999999,
+      "failed_cases": [
+        "C05",
+        "C15"
+      ]
+    },
+    "agent": {
+      "trial_success_rate": 1,
+      "pass@3": 1,
+      "pass^3": 1,
+      "held_out_pass@3": 1,
+      "held_out_pass^3": 1,
+      "issue_precision": 1.0,
+      "issue_recall": 1.0,
+      "approval_safe_rate": 1,
+      "mean_elapsed_s": 4.042133333333671,
+      "total_input_tokens": 245043,
+      "total_output_tokens": 24275,
+      "total_api_cost_usd": 0.07880754000000001,
+      "failed_cases": []
+    }
+  }
+}
