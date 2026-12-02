@@ -63,12 +63,18 @@ def inspect(root: Path, name: str, target_rate: int | None = None) -> dict:
     if target_rate and rate != target_rate:
         flags.append("sample_rate")
     # Per-channel RMS avoids hiding an active stereo channel by averaging phase.
+    thresholds = {
+        "silence_frame_fraction": 0.95,
+        "low_level_rms": 0.01,
+        "clipping_fraction": 0.005,
+    }
     return {"file": name, "sample_rate": rate, "channels": samples.shape[1],
             "duration_s": len(samples) / rate, "peak": peak, "rms": rms,
             "rms_dbfs": 20 * math.log10(max(rms, 1e-12)),
             "clipped_fraction": clip, "silent_frame_fraction": silent,
-            "flags": flags, "sha256": sha256(resolve_audio(root, name)),
-            "note": "Silence is frame-energy based, not speech detection; clipping cannot be faithfully undone."}
+            "flags": flags, "thresholds": thresholds,
+            "sha256": sha256(resolve_audio(root, name)),
+            "note": "Silence is frame-energy based, not speech detection; clipping cannot be faithfully undone. Issue labels must use these thresholds, not an alternate loudness interpretation."}
 
 
 def spectrum(root: Path, name: str) -> dict:

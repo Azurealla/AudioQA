@@ -141,3 +141,75 @@ def test_state_schema_removes_completed_tools_and_report_only_repairs():
     branches = action_schema(context=context)["anyOf"]
     actions = [x["properties"]["action"]["enum"][0] for x in branches]
     assert actions == ["propose_repair", "finish"]
+
+
+def test_host_binds_omitted_target_rate(tmp_path):
+    class OmitTargetModel(DemoModel):
+        def decide(self, context):
+            history = context["history"]
+            if not any(x["action"] == "inspect_audio" for x in history):
+                return self._answer("inspect_audio", {"file": "input.wav"})  # omit target_rate
+            return super().decide(context)
+
+    file = make_fixture("rate48000", tmp_path / "input")
+    state = asyncio.run(Runner(
+        file.parent, tmp_path / "runs", OmitTargetModel(), transport="direct",
+        target_rate=16000, repair_requested=True, approve=lambda proposal: True,
+        target_rate_source="cli").run())
+    inspects = [x for x in state["history"] if x["action"] == "inspect_audio" and "result" in x]
+    assert inspects and inspects[0]["arguments"]["target_rate"] == 16000
+    assert "sample_rate" in inspects[0]["result"]["flags"]
+    assert any(x.get("result", {}).get("written") for x in state["history"])
+
+
+def test_evidence_reconcile_strips_unsupported_low_level(tmp_path):
+    class InflateModel(DemoModel):
+        def decide(self, context):
+            history = context["history"]
+            if not any(x["action"] == "inspect_audio" and "result" in x for x in history):
+                return self._answer("inspect_audio", {"file": "input.wav"})
+            if not any(x["action"] == "analyze_spectrum" for x in history):
+                return self._answer("analyze_spectrum", {"file": "input.wav"})
+            return self._answer("finish", {
+                "findings": [{"file": "input.wav", "issues": ["low_level"],
+                              "explanation": "RMS looks quiet to me"}],
+                "summary": "Invented low_level without flags",
+            })
+
+    file = make_fixture("clean", tmp_path / "input")
+    state = asyncio.run(Runner(file.parent, tmp_path / "runs", InflateModel(), transport="direct").run())
+    assert state["status"] == "completed"
+    assert state["report"]["findings"][0]["issues"] == []
+    assert any(x["action"] == "evidence_reconcile" for x in state["history"])
+
+
+def test_resume_skips_completed_inspect(tmp_path):
+    file = make_fixture("clean", tmp_path / "input")
+    first = asyncio.run(Runner(
+        file.parent, tmp_path / "runs", DemoModel(), transport="direct",
+        interrupt_after=1).run())
+    assert first["status"] == "interrupted"
+    assert sum(1 for x in first["history"] if x["action"] == "inspect_audio" and "result" in x) == 1
+    resumed = asyncio.run(Runner.from_saved(
+        Path(first["run_dir"]), DemoModel(), approve=lambda proposal: False).run())
+    assert resumed["status"] == "completed"
+    assert resumed["resumed"] is True
+    assert sum(1 for x in resumed["history"] if x["action"] == "inspect_audio" and "result" in x) == 1
+
+
+def test_memory_roundtrip_and_clear(tmp_path, monkeypatch):
+    from audioqa import memory as memory_store
+    path = tmp_path / "memory.json"
+    monkeypatch.setenv("AUDIOQA_MEMORY_PATH", str(path))
+    saved = memory_store.save(16000, path)
+    assert saved["preferred_target_rate"] == 16000
+    assert memory_store.load(path)["preferred_target_rate"] == 16000
+    memory_store.clear(path)
+    assert memory_store.load(path)["preferred_target_rate"] is None
+
+
+def test_schema_requires_target_rate_when_present():
+    context = {"files": ["input.wav"], "target_rate": 16000, "repair_requested": False, "history": []}
+    schema = action_schema(context=context)
+    branch = schema if "properties" in schema else schema["anyOf"][0]
+    assert "target_rate" in branch["properties"]["arguments"]["required"]

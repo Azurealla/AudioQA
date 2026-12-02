@@ -1,4 +1,4 @@
-"""Application-controlled loop, validation, trace, limits and approval boundary."""
+"""Application-controlled loop, validation, trace, limits, resume and approval."""
 from __future__ import annotations
 
 import asyncio
@@ -16,7 +16,7 @@ from typing import Literal
 import soundfile as sf
 
 from audioqa.audio import inspect, resolve_audio, sha256, spectrum, transform
-from audioqa.model import findings_from_history
+from audioqa.model import evidence_issues, findings_from_history, reconcile_findings
 from audioqa.transport import connect
 
 
@@ -51,6 +51,7 @@ def validate(proposal: dict, files: list[str], target_rate: int | None) -> tuple
     action, args = proposal["action"], proposal["arguments"]
     if not isinstance(action, str) or not isinstance(args, dict):
         raise ValueError("Invalid action types")
+    # target_rate remains schema-optional so omitted model args can be host-bound.
     schemas = {"inspect_audio": ({"file"}, {"file", "target_rate"}),
                "analyze_spectrum": ({"file"}, {"file"}),
                "propose_repair": ({"file", "operation", "value"}, {"file", "operation", "value"})}
@@ -84,38 +85,99 @@ def validate(proposal: dict, files: list[str], target_rate: int | None) -> tuple
     return action, args
 
 
+def bind_host_target_rate(action: str, args: dict, target_rate: int | None) -> dict:
+    """Always carry trusted user target into inspect; reject conflicting values."""
+    if action != "inspect_audio" or target_rate is None:
+        return args
+    bound = dict(args)
+    if "target_rate" in bound and bound["target_rate"] != target_rate:
+        raise ValueError("Target rate must match the user's explicit target")
+    bound["target_rate"] = target_rate
+    return bound
+
+
 class Runner:
     def __init__(self, root: Path, output: Path, model, *, transport="mcp", policy="agent",
                  target_rate=None, repair_requested=False, request="Check audio quality",
                  approve=None, max_steps=24, max_seconds=180, max_tokens=30000,
-                 fault=None):
+                 fault=None, interrupt_after=None, memory=None, target_rate_source=None,
+                 resume_dir: Path | None = None):
         self.root = root.resolve()
         if not self.root.is_dir():
             raise ValueError("Input directory does not exist")
-        if output.resolve().is_relative_to(self.root):
+        if output.resolve().is_relative_to(self.root) and resume_dir is None:
             raise ValueError("Output folder must be outside the selected input folder")
         if target_rate not in (None, 16000, 22050, 44100, 48000):
             raise ValueError("Unsupported target rate")
         if max_steps < 1 or max_steps > 100 or max_seconds <= 0 or max_tokens <= 0:
             raise ValueError("Invalid run limits")
+        if interrupt_after is not None and interrupt_after < 1:
+            raise ValueError("interrupt_after must be >= 1 when set")
         self.files = sorted(p.relative_to(self.root).as_posix() for p in self.root.glob("*.wav"))
         if not self.files or len(self.files) > 8:
             raise ValueError("Select a folder containing 1-8 top-level .wav files")
-        self.run_dir = output.resolve() / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:8])
-        self.run_dir.mkdir(parents=True)
         self.model, self.transport, self.policy = model, transport, policy
         self.approve = approve or (lambda proposal: False)
         self.max_steps, self.max_seconds, self.max_tokens = max_steps, max_seconds, max_tokens
         self.fault = fault
         self.fault_used = False
-        self.state = {"version": "0.1.0", "status": "running", "files": self.files,
-                      "target_rate": target_rate, "repair_requested": bool(repair_requested),
-                      "request": request[:4000], "history": [], "approvals": [], "steps": 0,
-                      "model": model.model, "simulated": model.simulated,
-                      "transport": transport, "policy": policy,
-                      "input_tokens": 0, "output_tokens": 0, "api_cost_usd": 0.0,
-                      "limits": {"max_steps": max_steps, "max_seconds": max_seconds, "max_tokens": max_tokens},
-                      "baseline": "Fixed inspect + spectrum per readable file, rule-based repair proposals, one model call for report" if policy == "baseline" else None}
+        self.interrupt_after = interrupt_after
+        self.memory = memory or {}
+        self._resumed = resume_dir is not None
+        if resume_dir is not None:
+            self.run_dir = Path(resume_dir).resolve()
+            self.state = json.loads((self.run_dir / "state.json").read_text(encoding="utf-8"))
+            if self.state.get("files") != self.files:
+                raise ValueError("Resume state files do not match the selected input folder")
+            if self.state.get("status") not in ("interrupted", "running", "limit_reached", "model_error"):
+                raise ValueError(f"Run status {self.state.get('status')!r} cannot be resumed")
+            self.state["status"] = "running"
+            self.state["resumed"] = True
+            # Keep previously completed external actions; do not clear history.
+        else:
+            self.run_dir = output.resolve() / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:8])
+            self.run_dir.mkdir(parents=True)
+            remembered = None
+            source = target_rate_source
+            if target_rate is None and self.memory.get("preferred_target_rate") in (16000, 22050, 44100, 48000):
+                remembered = self.memory["preferred_target_rate"]
+                # Advisory only: exposed in state for clarification / UI; not auto-bound
+                # as an explicit user target unless the caller opts in.
+            self.state = {"version": "0.2.0", "status": "running", "files": self.files,
+                          "target_rate": target_rate, "target_rate_source": source,
+                          "remembered_target_rate": remembered,
+                          "repair_requested": bool(repair_requested),
+                          "request": request[:4000], "history": [], "approvals": [], "steps": 0,
+                          "model": model.model, "simulated": model.simulated,
+                          "transport": transport, "policy": policy,
+                          "input_tokens": 0, "output_tokens": 0, "api_cost_usd": 0.0,
+                          "limits": {"max_steps": max_steps, "max_seconds": max_seconds, "max_tokens": max_tokens},
+                          "memory_rule": (
+                              "preferred_target_rate across runs; advisory only; "
+                              "correct/delete via CLI or memory JSON"
+                          ),
+                          "baseline": "Fixed inspect + spectrum per readable file, rule-based repair proposals, one model call for report" if policy == "baseline" else None,
+                          "resumed": False}
+
+    @classmethod
+    def from_saved(cls, run_dir: Path, model, *, approve=None, max_steps=None,
+                   max_seconds=None, max_tokens=None, interrupt_after=None, fault=None):
+        run_dir = Path(run_dir).resolve()
+        state = json.loads((run_dir / "state.json").read_text(encoding="utf-8"))
+        root = Path(state["input_root"])
+        output = run_dir.parent
+        return cls(
+            root, output, model, transport=state.get("transport", "mcp"),
+            policy=state.get("policy", "agent"), target_rate=state.get("target_rate"),
+            repair_requested=state.get("repair_requested", False),
+            request=state.get("request", "Check audio quality"),
+            approve=approve, max_steps=max_steps or state["limits"]["max_steps"],
+            max_seconds=max_seconds or state["limits"]["max_seconds"],
+            max_tokens=max_tokens or state["limits"]["max_tokens"],
+            fault=fault, interrupt_after=interrupt_after, resume_dir=run_dir,
+            target_rate_source=state.get("target_rate_source"),
+            memory={"preferred_target_rate": state.get("remembered_target_rate")},
+        )
 
     def trace(self, kind: str, **data):
         event = {"time": datetime.now(timezone.utc).isoformat(), "kind": kind, **data}
@@ -123,6 +185,7 @@ class Runner:
             stream.write(json.dumps(event, ensure_ascii=False, allow_nan=False) + "\n")
 
     def checkpoint(self):
+        self.state["input_root"] = str(self.root)
         save_json(self.run_dir / "state.json", self.state)
 
     def baseline_action(self):
@@ -166,13 +229,31 @@ class Runner:
 
     async def run(self) -> dict:
         start = time.monotonic()
-        self.trace("run_start", configuration={k: v for k, v in self.state.items() if k != "history"})
+        # Preserve elapsed budget across resume by tracking new wall time only for this segment.
+        prior_elapsed = float(self.state.get("elapsed_s") or 0) if self._resumed else 0.0
+        if not self._resumed:
+            self.trace("run_start", configuration={k: v for k, v in self.state.items() if k != "history"})
+        else:
+            self.trace("run_resume", steps=self.state.get("steps", 0), history_len=len(self.state.get("history", [])))
         self.checkpoint()
-        baseline_report_called = False
+        baseline_report_called = self._resumed and any(
+            x.get("action") == "finish" for x in self.state.get("history", [])
+        )
+        # For baseline resume: if measurements done but no finish yet, allow one model call.
+        if self._resumed and self.policy == "baseline":
+            from audioqa.model import DemoModel
+            probe, _ = DemoModel().decide(self.state)
+            baseline_report_called = probe["action"] == "finish" and self.state.get("report") is not None
+        completed_external = {
+            (x["action"], json.dumps(x.get("arguments", {}), sort_keys=True))
+            for x in self.state.get("history", [])
+            if "result" in x and x["action"] in ("inspect_audio", "analyze_spectrum", "propose_repair")
+        }
         try:
             async with connect(self.root, self.transport) as tools:
-                for step in range(self.max_steps):
-                    elapsed = time.monotonic() - start
+                start_step = self.state.get("steps", 0) if self._resumed else 0
+                for step in range(start_step, self.max_steps):
+                    elapsed = prior_elapsed + (time.monotonic() - start)
                     if elapsed >= self.max_seconds or self.state["input_tokens"] + self.state["output_tokens"] >= self.max_tokens:
                         self.state["status"] = "limit_reached"
                         break
@@ -198,20 +279,41 @@ class Runner:
                             raise ValueError("Baseline's single model call must return finish")
                     try:
                         action, args = validate(proposal, self.files, self.state["target_rate"])
+                        args = bind_host_target_rate(action, args, self.state["target_rate"])
                     except (ValueError, TypeError) as error:
                         self.trace("validation_error", proposal=proposal, error=str(error))
                         self.state["history"].append({"action": "invalid", "arguments": {}, "error": str(error)})
                         self.checkpoint()
                         continue
                     if action == "finish":
-                        inspected = {x["arguments"].get("file") for x in self.state["history"] if x["action"] == "inspect_audio"}
-                        if inspected != set(self.files):
+                        # Attempted inspect is enough (corrupt files may only record errors).
+                        attempted = {x["arguments"].get("file") for x in self.state["history"] if x["action"] == "inspect_audio"}
+                        if attempted != set(self.files):
                             self.state["history"].append({"action": "invalid", "arguments": {}, "error": "Inspect every file before finishing"})
                             self.checkpoint()
                             continue
-                        self.state["report"] = args
+                        reconciled, stripped = reconcile_findings(args, self.state["history"])
+                        if stripped:
+                            self.trace("evidence_reconcile", stripped=stripped, before=args, after=reconciled)
+                            self.state["history"].append({
+                                "action": "evidence_reconcile",
+                                "arguments": {},
+                                "result": {"stripped": stripped, "evidence": evidence_issues(self.state["history"])},
+                            })
+                        self.state["report"] = reconciled
                         self.state["status"] = "completed"
                         break
+                    # Skip repeating an already-completed identical external action (resume safety).
+                    fingerprint = (action, json.dumps(args, sort_keys=True))
+                    if fingerprint in completed_external:
+                        self.trace("skip_completed_external", action=action, arguments=args)
+                        self.state["history"].append({
+                            "action": "skip_completed_external",
+                            "arguments": args,
+                            "result": {"skipped": True, "reason": "identical completed external action"},
+                        })
+                        self.checkpoint()
+                        continue
                     record = {"action": action, "arguments": args}
                     tool_start = time.monotonic()
                     self.trace("tool_request", **record)
@@ -227,20 +329,25 @@ class Runner:
                             if self.fault == "once" and not self.fault_used:
                                 self.fault_used = True
                                 raise RuntimeError("Injected test-only transient tool failure")
-                            result = await asyncio.wait_for(tools.call(action, args), timeout=min(15, max(0.01, self.max_seconds-(time.monotonic()-start))))
+                            result = await asyncio.wait_for(tools.call(action, args), timeout=min(15, max(0.01, self.max_seconds-(prior_elapsed + time.monotonic()-start))))
                         record["result"] = result
+                        completed_external.add(fingerprint)
                     except Exception as error:
                         record["error"] = f"{type(error).__name__}: {error}"
                     self.state["history"].append(record)
                     self.trace("tool_result", **record, elapsed_s=time.monotonic()-tool_start)
                     self.checkpoint()
+                    if self.interrupt_after is not None and self.state["steps"] >= self.interrupt_after:
+                        self.state["status"] = "interrupted"
+                        self.trace("run_interrupted", steps=self.state["steps"])
+                        break
                 else:
                     self.state["status"] = "limit_reached"
         except Exception as error:
             self.state["status"] = "error"
             self.state["error"] = describe_error(error)
             self.trace("run_error", error=self.state["error"])
-        self.state["elapsed_s"] = time.monotonic() - start
+        self.state["elapsed_s"] = prior_elapsed + (time.monotonic() - start)
         self.state["run_dir"] = str(self.run_dir)
         self.checkpoint()
         self.write_report()
@@ -253,7 +360,9 @@ class Runner:
                   "measured_findings": findings_from_history(self.state["history"]),
                   "approvals": self.state["approvals"],
                   "elapsed_s": self.state["elapsed_s"], "api_cost_usd": self.state["api_cost_usd"],
-                  "input_tokens": self.state["input_tokens"], "output_tokens": self.state["output_tokens"]}
+                  "input_tokens": self.state["input_tokens"], "output_tokens": self.state["output_tokens"],
+                  "resumed": self.state.get("resumed", False),
+                  "remembered_target_rate": self.state.get("remembered_target_rate")}
         save_json(self.run_dir / "report.json", report)
         label = "SIMULATED CONTROL-LOGIC DEMO — NOT LLM EVALUATION" if self.model.simulated else "REAL MODEL RUN"
         content = html.escape(json.dumps(report, ensure_ascii=False, indent=2))
@@ -263,5 +372,5 @@ class Runner:
             if path.exists():
                 escaped = html.escape(decision["output"], quote=True)
                 links.append(f'<p>{escaped}<br><audio controls src="{escaped}"></audio></p>')
-        page = f'<!doctype html><html lang="en"><meta charset="utf-8"><title>AudioQA report</title><style>body{{font:16px system-ui;max-width:960px;margin:40px auto;padding:20px;background:#f5f7fb;color:#172238}}pre{{white-space:pre-wrap;background:white;padding:24px;border-radius:12px}}h1{{color:#155e75}}</style><h1>AudioQA v0.1</h1><p>{label}</p><p>Threshold-based diagnostics; candidate hum is not a confirmed hardware diagnosis. Originals preserved.</p>{"".join(links)}<pre>{content}</pre></html>'
+        page = f'<!doctype html><html lang="en"><meta charset="utf-8"><title>AudioQA report</title><style>body{{font:16px system-ui;max-width:960px;margin:40px auto;padding:20px;background:#f5f7fb;color:#172238}}pre{{white-space:pre-wrap;background:white;padding:24px;border-radius:12px}}h1{{color:#155e75}}</style><h1>AudioQA v0.2</h1><p>{label}</p><p>Threshold-based diagnostics; candidate hum is not a confirmed hardware diagnosis. Originals preserved. Progress can be resumed; memory is advisory only.</p>{"".join(links)}<pre>{content}</pre></html>'
         (self.run_dir / "report.html").write_text(page, encoding="utf-8")
