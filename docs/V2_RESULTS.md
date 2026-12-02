@@ -13,7 +13,7 @@
 | baseline | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
 | agent | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
 
-Generate WAVs: `python scripts/generate_eval_wavs.py`. Design note (Chinese): project store `docs/audioqa-better-20-cases.md`.
+Generate WAVs: `python scripts/generate_eval_wavs.py` → `app/data/eval_cases_wav/`. Design note (Chinese): project store `docs/audioqa-better-20-cases.md`.
 
 ### Comparison with prior suites
 

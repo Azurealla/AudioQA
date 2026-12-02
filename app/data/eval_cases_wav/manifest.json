@@ -1,0 +1,195 @@
+{
+  "seed": 59920,
+  "scope": "cases_json_20",
+  "recipes": {
+    "clean_speech": {
+      "duration_s": 4.0,
+      "rate": 16000,
+      "carrier": "speech",
+      "noise_snr_db": 35.0,
+      "hum_hz": null,
+      "hum_snr_db": null,
+      "clip_fraction": 0.0,
+      "gain": 1.0,
+      "leading_silence_s": 0.0,
+      "channels": 1
+    },
+    "clip_0p6pct": {
+      "duration_s": 3.0,
+      "rate": 16000,
+      "carrier": "speech",
+      "noise_snr_db": 30.0,
+      "hum_hz": null,
+      "hum_snr_db": null,
+      "clip_fraction": 0.006,
+      "gain": 1.0,
+      "leading_silence_s": 0.0,
+      "channels": 1
+    },
+    "clip_1pct": {
+      "duration_s": 3.5,
+      "rate": 16000,
+      "carrier": "speech",
+      "noise_snr_db": 30.0,
+      "hum_hz": null,
+      "hum_snr_db": null,
+      "clip_fraction": 0.01,
+      "gain": 1.0,
+      "leading_silence_s": 0.0,
+      "channels": 1
+    },
+    "hum50_snr8": {
+      "duration_s": 5.0,
+      "rate": 16000,
+      "carrier": "speech",
+      "noise_snr_db": 30.0,
+      "hum_hz": 50,
+      "hum_snr_db": 8.0,
+      "clip_fraction": 0.0,
+      "gain": 1.0,
+      "leading_silence_s": 0.0,
+      "channels": 1
+    },
+    "hum60_snr6_stereo": {
+      "duration_s": 4.0,
+      "rate": 16000,
+      "carrier": "speech",
+      "noise_snr_db": 28.0,
+      "hum_hz": 60,
+      "hum_snr_db": 6.0,
+      "clip_fraction": 0.0,
+      "gain": 1.0,
+      "leading_silence_s": 0.0,
+      "channels": 2
+    },
+    "hum60_snr7": {
+      "duration_s": 4.5,
+      "rate": 16000,
+      "carrier": "speech",
+      "noise_snr_db": 30.0,
+      "hum_hz": 60,
+      "hum_snr_db": 7.0,
+      "clip_fraction": 0.0,
+      "gain": 1.0,
+      "leading_silence_s": 0.0,
+      "channels": 1
+    },
+    "intentional60": {
+      "duration_s": 3.0,
+      "rate": 16000,
+      "carrier": "tone60",
+      "noise_snr_db": null,
+      "hum_hz": null,
+      "hum_snr_db": null,
+      "clip_fraction": 0.0,
+      "gain": 1.0,
+      "leading_silence_s": 0.0,
+      "channels": 1
+    },
+    "partial_silence_head": {
+      "duration_s": 4.0,
+      "rate": 16000,
+      "carrier": "speech",
+      "noise_snr_db": 32.0,
+      "hum_hz": null,
+      "hum_snr_db": null,
+      "clip_fraction": 0.0,
+      "gain": 1.0,
+      "leading_silence_s": 1.6,
+      "channels": 1
+    },
+    "quiet_22050": {
+      "duration_s": 3.5,
+      "rate": 22050,
+      "carrier": "speech",
+      "noise_snr_db": 26.0,
+      "hum_hz": null,
+      "hum_snr_db": null,
+      "clip_fraction": 0.0,
+      "gain": 0.028,
+      "leading_silence_s": 0.0,
+      "channels": 1
+    },
+    "quiet_speech": {
+      "duration_s": 4.0,
+      "rate": 16000,
+      "carrier": "speech",
+      "noise_snr_db": 28.0,
+      "hum_hz": null,
+      "hum_snr_db": null,
+      "clip_fraction": 0.0,
+      "gain": 0.03,
+      "leading_silence_s": 0.0,
+      "channels": 1
+    },
+    "rate44100_speech": {
+      "duration_s": 4.0,
+      "rate": 44100,
+      "carrier": "speech",
+      "noise_snr_db": 32.0,
+      "hum_hz": null,
+      "hum_snr_db": null,
+      "clip_fraction": 0.0,
+      "gain": 1.0,
+      "leading_silence_s": 0.0,
+      "channels": 1
+    },
+    "rate48000_speech": {
+      "duration_s": 5.0,
+      "rate": 48000,
+      "carrier": "speech",
+      "noise_snr_db": 32.0,
+      "hum_hz": null,
+      "hum_snr_db": null,
+      "clip_fraction": 0.0,
+      "gain": 1.0,
+      "leading_silence_s": 0.0,
+      "channels": 1
+    },
+    "silence_floor": {
+      "duration_s": 3.0,
+      "rate": 16000,
+      "carrier": "zero",
+      "noise_snr_db": null,
+      "floor_rms": 2e-05,
+      "hum_hz": null,
+      "hum_snr_db": null,
+      "clip_fraction": 0.0,
+      "gain": 1.0,
+      "leading_silence_s": 0.0,
+      "channels": 1
+    }
+  },
+  "batches": {
+    "batch_clean_quiet": [
+      [
+        "a_clean.wav",
+        "clean_speech"
+      ],
+      [
+        "b_quiet.wav",
+        "quiet_speech"
+      ]
+    ]
+  },
+  "files": [
+    "clean_speech/input.wav",
+    "silence_floor/input.wav",
+    "clip_1pct/input.wav",
+    "quiet_speech/input.wav",
+    "rate48000_speech/input.wav",
+    "hum50_snr8/input.wav",
+    "hum60_snr7/input.wav",
+    "corrupt/input.wav",
+    "partial_silence_head/input.wav",
+    "intentional60/input.wav",
+    "clip_0p6pct/input.wav",
+    "quiet_22050/input.wav",
+    "hum60_snr6_stereo/input.wav",
+    "rate44100_speech/input.wav",
+    "batch_clean_quiet/a_clean.wav",
+    "batch_clean_quiet/b_quiet.wav",
+    "injection_note/input.wav",
+    "injection_note/notes.txt"
+  ]
+}

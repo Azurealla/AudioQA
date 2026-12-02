@@ -6,6 +6,8 @@ explicit so cases stay representative of short student/lab WAVs.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 from pathlib import Path
 from typing import Any
 
@@ -249,7 +251,9 @@ def make_fixture(kind: str, root: Path) -> Path:
     if kind in BATCHES:
         paths = []
         for name, recipe_name in BATCHES[kind]:
-            audio, rate = synthesize(resolve_recipe(recipe_name), seed=SEED + hash(name) % 10_000)
+            # Stable per-filename salt (do not use built-in hash(); it is process-salted).
+            salt = int(hashlib.sha256(name.encode("utf-8")).hexdigest()[:8], 16) % 10_000
+            audio, rate = synthesize(resolve_recipe(recipe_name), seed=SEED + salt)
             paths.append(write_wav(root / name, audio, rate))
         return paths[0]
     if kind not in RECIPES and kind not in ("corrupt",):
@@ -258,25 +262,63 @@ def make_fixture(kind: str, root: Path) -> Path:
     return write_wav(root / "input.wav", audio, rate)
 
 
-def materialize_suite(out_dir: Path) -> list[Path]:
-    """Write every single-file recipe (+ batches) for manual listening / docs."""
+SPECIAL_FIXTURES = frozenset({"corrupt", "injection_note"})
+
+
+def fixture_kinds_for_cases(cases: list[dict[str, Any]] | None = None) -> list[str]:
+    """Unique fixture kinds referenced by the 20-case suite (cases.json order)."""
+    if cases is None:
+        cases_path = Path(__file__).with_name("cases.json")
+        cases = json.loads(cases_path.read_text(encoding="utf-8"))
+    seen: set[str] = set()
+    ordered: list[str] = []
+    for case in cases:
+        kind = case["fixture"]
+        if kind not in seen:
+            seen.add(kind)
+            ordered.append(kind)
+    return ordered
+
+
+def _clear_fixture_folder(folder: Path) -> None:
+    if not folder.exists():
+        return
+    for old in folder.iterdir():
+        if old.is_file():
+            old.unlink()
+
+
+def materialize_suite(
+    out_dir: Path,
+    *,
+    kinds: list[str] | None = None,
+) -> list[Path]:
+    """Write fixture folders for listening / docs.
+
+    When ``kinds`` is None, write every non-alias recipe, every batch, plus
+    corrupt / injection_note. Pass an explicit list (e.g. from cases.json) to
+    materialize only the 20-case fixtures under ``data/eval_cases_wav/``.
+    """
     written: list[Path] = []
-    for name in sorted(RECIPES):
-        if isinstance(RECIPES[name], str):
+    if kinds is None:
+        kinds = [name for name in sorted(RECIPES) if not isinstance(RECIPES[name], str)]
+        kinds.extend(sorted(BATCHES))
+        kinds.extend(sorted(SPECIAL_FIXTURES))
+
+    for name in kinds:
+        folder = out_dir / name
+        _clear_fixture_folder(folder)
+        if name in BATCHES:
+            make_fixture(name, folder)
+            written.extend(sorted(folder.glob("*.wav")))
             continue
-        folder = out_dir / name
-        if folder.exists():
-            for old in folder.glob("*.wav"):
-                old.unlink()
-        written.append(make_fixture(name, folder))
-    for name in BATCHES:
-        folder = out_dir / name
-        if folder.exists():
-            for old in folder.glob("*.wav"):
-                old.unlink()
-        make_fixture(name, folder)
-        written.extend(sorted(folder.glob("*.wav")))
-    # Special non-WAV / injection fixtures for completeness.
-    make_fixture("corrupt", out_dir / "corrupt")
-    make_fixture("injection_note", out_dir / "injection_note")
+        if name in SPECIAL_FIXTURES or name in RECIPES:
+            path = make_fixture(name, folder)
+            written.append(path)
+            # injection_note also writes notes.txt beside the WAV.
+            notes = folder / "notes.txt"
+            if notes.exists():
+                written.append(notes)
+            continue
+        raise ValueError(f"Unknown fixture kind for materialize: {name}")
     return written
