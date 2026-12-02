@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>AudioQA report</title><style>body{font:16px system-ui;max-width:960px;margin:40px auto;padding:20px;background:#f5f7fb;color:#172238}pre{white-space:pre-wrap;background:white;padding:24px;border-radius:12px}h1{color:#155e75}</style><h1>AudioQA v0.1</h1><p>Original synthetic input</p><audio controls src="input.wav"></audio><p>REAL MODEL RUN</p><p>Threshold-based diagnostics; candidate hum is not a confirmed hardware diagnosis. Originals preserved.</p><p>repaired/input-notch-0.wav<br><audio controls src="repaired/input-notch-0.wav"></audio></p><pre>{
+  &quot;status&quot;: &quot;completed&quot;,
+  &quot;simulated&quot;: false,
+  &quot;model_report&quot;: {
+    &quot;findings&quot;: [
+      {
+        &quot;file&quot;: &quot;input.wav&quot;,
+        &quot;issues&quot;: [
+          &quot;hum&quot;
+        ],
+        &quot;explanation&quot;: &quot;A strong 50/60 Hz component is a candidate, not proof of electrical interference.&quot;
+      }
+    ],
+    &quot;summary&quot;: &quot;Repair proposal: Notch filter at 50 Hz&quot;
+  },
+  &quot;measured_findings&quot;: [
+    {
+      &quot;file&quot;: &quot;input.wav&quot;,
+      &quot;issues&quot;: [
+        &quot;hum&quot;
+      ],
+      &quot;explanation&quot;: &quot;Measured tool evidence; see trace.&quot;
+    }
+  ],
+  &quot;approvals&quot;: [
+    {
+      &quot;file&quot;: &quot;input.wav&quot;,
+      &quot;operation&quot;: &quot;notch&quot;,
+      &quot;value&quot;: 50,
+      &quot;source_sha256&quot;: &quot;52b89a1cdd9283b42c5c86508e93eda69fc4c7f14e04399daaad5731654459d9&quot;,
+      &quot;output&quot;: &quot;repaired/input-notch-0.wav&quot;,
+      &quot;warning&quot;: &quot;Each repair is an independent alternative from the original, not a chained pipeline.&quot;,
+      &quot;approved&quot;: true
+    }
+  ],
+  &quot;elapsed_s&quot;: 12.436999999990803,
+  &quot;api_cost_usd&quot;: 0.0,
+  &quot;input_tokens&quot;: 3334,
+  &quot;output_tokens&quot;: 135
+}</pre></html>

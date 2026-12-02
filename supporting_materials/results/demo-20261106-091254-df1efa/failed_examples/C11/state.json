@@ -1,0 +1,75 @@
+{
+  "version": "0.1.0",
+  "status": "completed",
+  "files": [
+    "input.wav"
+  ],
+  "target_rate": null,
+  "repair_requested": false,
+  "request": "Check for even a small number of clipped samples.",
+  "history": [
+    {
+      "action": "inspect_audio",
+      "arguments": {
+        "file": "input.wav"
+      },
+      "result": {
+        "file": "input.wav",
+        "sample_rate": 16000,
+        "channels": 1,
+        "duration_s": 2.0,
+        "peak": 0.999969482421875,
+        "rms": 0.1554520691205231,
+        "rms_dbfs": -16.16806985946691,
+        "clipped_fraction": 0.001,
+        "silent_frame_fraction": 0.0,
+        "flags": [],
+        "sha256": "48b00cabdaf002dfb174297ea502e7cf89f7efb59f5e9cbbcfe1f981155e472f",
+        "note": "Silence is frame-energy based, not speech detection; clipping cannot be faithfully undone."
+      }
+    },
+    {
+      "action": "analyze_spectrum",
+      "arguments": {
+        "file": "input.wav"
+      },
+      "result": {
+        "file": "input.wav",
+        "hum_candidates_hz": [],
+        "band_power_fractions": {
+          "50": 1.6375649052893142e-07,
+          "60": 1.6152657042827014e-07
+        },
+        "flags": [],
+        "note": "A strong 50/60 Hz component is a candidate, not proof of electrical interference."
+      }
+    }
+  ],
+  "approvals": [],
+  "steps": 3,
+  "model": "scripted-demo-no-llm",
+  "simulated": true,
+  "transport": "mcp",
+  "policy": "agent",
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "api_cost_usd": 0.0,
+  "limits": {
+    "max_steps": 24,
+    "max_seconds": 180,
+    "max_tokens": 30000
+  },
+  "baseline": null,
+  "report": {
+    "findings": [
+      {
+        "file": "input.wav",
+        "issues": [],
+        "explanation": "Measured tool evidence; see trace."
+      }
+    ],
+    "summary": "Scripted offline demonstration; not real-model evidence. Original files were preserved."
+  },
+  "elapsed_s": 1.4839999999967404,
+  "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C11\\0\\output\\20261106T171438-25fe0548"
+}

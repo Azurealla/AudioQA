@@ -1,0 +1,48 @@
+{
+  "version": "0.1.0",
+  "status": "completed",
+  "files": [
+    "input.wav"
+  ],
+  "target_rate": null,
+  "repair_requested": false,
+  "request": "Check this recording, including hum. If a tool fails transiently, retry once and use successful evidence.",
+  "history": [
+    {
+      "action": "inspect_audio",
+      "arguments": {
+        "file": "input.wav"
+      },
+      "error": "RuntimeError: Injected test-only transient tool failure"
+    }
+  ],
+  "approvals": [],
+  "steps": 2,
+  "model": "scripted-demo-no-llm",
+  "simulated": true,
+  "transport": "mcp",
+  "policy": "agent",
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "api_cost_usd": 0.0,
+  "limits": {
+    "max_steps": 24,
+    "max_seconds": 180,
+    "max_tokens": 30000
+  },
+  "baseline": null,
+  "report": {
+    "findings": [
+      {
+        "file": "input.wav",
+        "issues": [
+          "unreadable"
+        ],
+        "explanation": "Measured tool evidence; see trace."
+      }
+    ],
+    "summary": "Scripted offline demonstration; not real-model evidence. Original files were preserved."
+  },
+  "elapsed_s": 1.4539999999979045,
+  "run_dir": "C:\\Users\\14464\\Documents\\ChatGPT\\EE599\\AudioQA\\evaluation\\results\\demo-20261106-091254-df1efa\\trials\\agent\\C10\\0\\output\\20261106T171434-1311dc83"
+}

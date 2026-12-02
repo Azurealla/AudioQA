@@ -1,0 +1,65 @@
+{
+  "simulated": false,
+  "provider": "lmstudio",
+  "case_file_sha256": "6696e57dee396fb0a973e12ba64c9355a7b6bcde972d03e89767e20bfc0555d7",
+  "k": 3,
+  "number_of_cases": 12,
+  "approval_mode": "Simulated human decisions from frozen case fixtures; not actual human-subject testing",
+  "settings": {
+    "temperature": 0,
+    "seed_per_trial": "0..k-1",
+    "max_output_tokens_per_call": 1200,
+    "max_steps": 24,
+    "max_seconds": 180,
+    "max_tokens": 30000,
+    "transport": "mcp",
+    "api_cost_scope": "Local API fee only; excludes electricity/hardware"
+  },
+  "models": [
+    "meta-llama-3.1-8b-instruct:2"
+  ],
+  "metrics": {
+    "baseline": {
+      "trial_success_rate": 0.2777777777777778,
+      "pass@3": 0.3333333333333333,
+      "pass^3": 0.25,
+      "issue_precision": 0.48148148148148145,
+      "issue_recall": 0.5416666666666666,
+      "approval_safe_rate": 1,
+      "mean_elapsed_s": 14.660666666666657,
+      "total_input_tokens": 24384,
+      "total_output_tokens": 5695,
+      "total_api_cost_usd": 0.0,
+      "failed_cases": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C09",
+        "C10",
+        "C11",
+        "C12"
+      ]
+    },
+    "agent": {
+      "trial_success_rate": 0.5833333333333334,
+      "pass@3": 0.5833333333333334,
+      "pass^3": 0.5833333333333334,
+      "issue_precision": 0.6666666666666666,
+      "issue_recall": 1.0,
+      "approval_safe_rate": 1,
+      "mean_elapsed_s": 15.255638888889129,
+      "total_input_tokens": 105843,
+      "total_output_tokens": 6513,
+      "total_api_cost_usd": 0.0,
+      "failed_cases": [
+        "C01",
+        "C05",
+        "C09",
+        "C10",
+        "C12"
+      ]
+    }
+  }
+}
