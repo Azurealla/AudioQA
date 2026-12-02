@@ -304,3 +304,66 @@ def test_schema_requires_target_rate_when_present():
     schema = action_schema(context=context)
     branch = schema if "properties" in schema else schema["anyOf"][0]
     assert "target_rate" in branch["properties"]["arguments"]["required"]
+
+
+def test_waveform_and_spectrum_preview(tmp_path):
+    from audioqa.audio import spectrum_preview, waveform_preview
+    make_fixture("hum50", tmp_path)
+    wave = waveform_preview(tmp_path, "input.wav", max_points=128)
+    spec = spectrum_preview(tmp_path, "input.wav", max_points=64)
+    assert len(wave["points"]) <= 128
+    assert wave["duration_s"] > 0
+    assert len(spec["freq_hz"]) == len(spec["power_db"])
+    assert 50 in spec["hum_candidates_hz"]
+
+
+def test_web_console_demo_run_with_approval(tmp_path, monkeypatch):
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+    from audioqa import web as webmod
+
+    fixture_dir = tmp_path / "hum50"
+    make_fixture("hum50", fixture_dir)
+    monkeypatch.setattr(webmod, "LIBRARY_ROOT", tmp_path)
+    monkeypatch.setattr(webmod, "UPLOAD_ROOT", tmp_path / "uploads")
+    monkeypatch.setattr(webmod, "RUN_ROOT", tmp_path / "runs")
+    webmod.UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
+    webmod.RUN_ROOT.mkdir(parents=True, exist_ok=True)
+    webmod.SESSIONS.clear()
+
+    client = TestClient(webmod.create_app())
+    health = client.get("/api/health")
+    assert health.status_code == 200
+    assert health.json()["ok"] is True
+
+    started = client.post("/api/runs", json={
+        "source": "hum50",
+        "model": "demo",
+        "transport": "direct",
+        "policy": "agent",
+        "repair": True,
+        "request": "Check hum and repair",
+    })
+    assert started.status_code == 200, started.text
+    run_id = started.json()["run_id"]
+
+    import time
+    approved = False
+    final = None
+    for _ in range(300):
+        status = client.get(f"/api/runs/{run_id}")
+        assert status.status_code == 200
+        body = status.json()
+        if body.get("pending_approval") and not approved:
+            decision = client.post(f"/api/runs/{run_id}/approval", json={"approved": True})
+            assert decision.status_code == 200
+            approved = True
+        if body["status"] in ("completed", "error", "model_error", "limit_reached"):
+            final = body
+            break
+        time.sleep(0.05)
+    assert final is not None, "run did not finish in time"
+    assert final["status"] == "completed", final.get("error")
+    assert approved is True
+    assert final["state"]["approvals"]
+    assert final["state"]["approvals"][0]["approved"] is True

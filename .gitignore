@@ -8,5 +8,6 @@ venv/
 app/runs/
 app/data/generated/
 app/data/eval_suite/
+app/data/web_uploads/
 app/evaluation/results/
 .DS_Store

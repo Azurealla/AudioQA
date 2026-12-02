@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AudioQA V3 — Web Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;600&family=Sora:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://unpkg.com/wavesurfer.js@7/dist/wavesurfer.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <h1 class="brand">Audio<span>QA</span> V3</h1>
+      <p class="tagline">
+        Evidence-driven WAV quality agent — inspect, spectrum, propose repair,
+        human approval, then finish. Run the full workflow in one console.
+      </p>
+      <div class="meta-row">
+        <span class="pill">Package <strong id="pkgVersion">…</strong></span>
+        <span class="pill">Demo <strong>ready</strong></span>
+        <span class="pill">DeepSeek <strong id="deepseekReady">…</strong></span>
+        <span class="pill">LM Studio / Ollama <strong>local</strong></span>
+      </div>
+    </header>
+
+    <section class="flow" id="flow" aria-label="Live run flow">
+      <div class="flow-step" data-step="inspect"><span class="idx">01</span><span class="label">Inspect</span></div>
+      <div class="flow-step" data-step="spectrum"><span class="idx">02</span><span class="label">Spectrum</span></div>
+      <div class="flow-step" data-step="propose_repair"><span class="idx">03</span><span class="label">Propose repair</span></div>
+      <div class="flow-step" data-step="approval"><span class="idx">04</span><span class="label">Approval</span></div>
+      <div class="flow-step" data-step="finish"><span class="idx">05</span><span class="label">Finish</span></div>
+    </section>
+
+    <div class="workspace">
+      <section>
+        <div class="panel">
+          <h2>Audio stage</h2>
+          <div class="field">
+            <label for="librarySelect">Library fixture</label>
+            <select id="librarySelect"></select>
+          </div>
+          <div class="field" style="margin-top:0.7rem">
+            <label for="fileInput">Or upload WAV (1–8)</label>
+            <input id="fileInput" type="file" accept=".wav,audio/wav" multiple />
+          </div>
+          <div class="file-list" id="fileList"></div>
+          <div class="viz" style="margin-top:0.85rem">
+            <div class="viz-card">
+              <header>
+                <h3>Waveform</h3>
+                <span class="hint" id="waveHint">select audio</span>
+              </header>
+              <div id="waveform"></div>
+              <canvas id="waveFallback" hidden></canvas>
+            </div>
+            <div class="viz-card">
+              <header>
+                <h3>Spectrum</h3>
+                <span class="hint" id="specHint">20 Hz – 4 kHz</span>
+              </header>
+              <canvas id="spectrum"></canvas>
+            </div>
+          </div>
+          <audio id="player" controls style="width:100%;margin-top:0.75rem"></audio>
+        </div>
+      </section>
+
+      <section>
+        <div class="panel">
+          <h2>Run controls</h2>
+          <div class="controls">
+            <div class="row-2">
+              <div class="field">
+                <label for="modelSelect">Model provider</label>
+                <select id="modelSelect">
+                  <option value="demo" selected>demo (scripted)</option>
+                  <option value="deepseek">deepseek</option>
+                  <option value="lmstudio">lmstudio</option>
+                  <option value="ollama">ollama</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="policySelect">Policy</label>
+                <select id="policySelect">
+                  <option value="agent" selected>agent</option>
+                  <option value="baseline">baseline</option>
+                </select>
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label for="transportSelect">Transport</label>
+                <select id="transportSelect">
+                  <option value="mcp" selected>mcp</option>
+                  <option value="direct">direct</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="targetRate">Target rate (optional)</label>
+                <select id="targetRate">
+                  <option value="">none</option>
+                  <option value="16000">16000</option>
+                  <option value="22050">22050</option>
+                  <option value="44100">44100</option>
+                  <option value="48000">48000</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="requestText">Request</label>
+              <textarea id="requestText">Check all files, including possible 50/60 Hz hum</textarea>
+            </div>
+            <label style="display:flex;gap:0.5rem;align-items:center;font-size:0.92rem;color:var(--ink-soft)">
+              <input id="repairToggle" type="checkbox" checked />
+              Propose repairs (requires human approval before write)
+            </label>
+            <div class="actions">
+              <button class="btn btn-primary" id="runBtn" type="button">Run agent</button>
+              <button class="btn btn-secondary" id="refreshLibBtn" type="button">Refresh library</button>
+            </div>
+          </div>
+
+          <div class="approval" id="approvalBox">
+            <h3>Human approval required</h3>
+            <p style="margin:0;color:var(--ink-soft);font-size:0.9rem">
+              Originals stay untouched. Approve only if you want this processed WAV written under the run folder.
+            </p>
+            <pre id="approvalJson"></pre>
+            <div class="actions">
+              <button class="btn btn-approve" id="approveBtn" type="button">Approve write</button>
+              <button class="btn btn-deny" id="denyBtn" type="button">Deny</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="status-banner">
+            <span class="badge" id="statusBadge">idle</span>
+            <span class="pill">Run <strong id="runIdLabel">—</strong></span>
+          </div>
+          <div class="metrics">
+            <div class="metric"><div class="k">Elapsed</div><div class="v" id="mElapsed">—</div></div>
+            <div class="metric"><div class="k">Tokens</div><div class="v" id="mTokens">—</div></div>
+            <div class="metric"><div class="k">API $</div><div class="v" id="mCost">—</div></div>
+            <div class="metric"><div class="k">Steps</div><div class="v" id="mSteps">—</div></div>
+          </div>
+          <h2 style="margin-top:1rem">Report / trace</h2>
+          <pre class="log" id="logView">Ready. Pick a fixture or upload WAVs, then run.</pre>
+        </div>
+      </section>
+    </div>
+
+    <p class="footer-note">
+      MCP tools stay read-only; writes happen only after approval in the host.
+      Architecture: inspect → spectrum → propose_repair → approval → finish.
+      CLI and evaluation still live under <code>app/</code>.
+    </p>
+  </main>
+</body>
+</html>

@@ -1,8 +1,10 @@
-# Final-oriented architecture (V2)
+# Final-oriented architecture (V3)
+
+V3 keeps the V2 host loop and adds a FastAPI web console (`audioqa.web`) as an alternate front-end with waveform/spectrum visualization and browser approval.
 
 ```mermaid
 flowchart TD
-    USER["User"] -->|"Request / Target rate / Resume"| CLI["CLI"]
+    USER["User"] -->|"Request / Target rate / Resume"| CLI["CLI / Web Console"]
     CLI --> HOST["Agent Loop<br/>Validation / Limits / Resume"]
 
     HOST -->|"Context"| MODEL["Local LLM<br/>Llama / LM Studio / Demo"]
@@ -54,6 +56,7 @@ flowchart TD
 
 ## Boundaries and actual implementation
 
+- `src/audioqa/web.py` + `web/static/`: FastAPI console — upload/library, waveform & spectrum preview, provider select, live flow, threaded run so browser approval stays responsive, report/trace/cost.
 - `src/audioqa/engine.py`: application-controlled loop, Pydantic report validation, tool argument checks, step/time/token limits, approval and logging.
 - `src/audioqa/model.py`: LM Studio/Ollama adapters; structured next-action proposals; a separately labeled scripted demo.
 - The LM Studio adapter constrains action-specific argument shapes and removes completed measurements from the next-step schema. It exposes only evidence-supported, user-requested repair candidates; the model still chooses which available analyses/proposals to use and interprets the final findings. Baseline inference is constrained to a final report after its fixed pipeline.

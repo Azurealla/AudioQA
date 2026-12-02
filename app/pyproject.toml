@@ -4,16 +4,26 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "audioqa-ee599"
-version = "0.2.0"
-description = "Evidence-driven audio quality agent: EE599 final-oriented V2"
+version = "0.3.0"
+description = "Evidence-driven audio quality agent: EE599 V3 with interactive web console"
 requires-python = ">=3.11"
-dependencies = ["numpy>=1.26,<3", "scipy>=1.12,<2", "soundfile>=0.12,<1", "mcp>=1.12,<2", "python-dotenv>=1,<2"]
+dependencies = [
+  "numpy>=1.26,<3",
+  "scipy>=1.12,<2",
+  "soundfile>=0.12,<1",
+  "mcp>=1.12,<2",
+  "python-dotenv>=1,<2",
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.30,<1",
+  "python-multipart>=0.0.9,<1",
+]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<10"]
+dev = ["pytest>=8,<10", "httpx>=0.27,<1"]
 
 [project.scripts]
 audioqa = "audioqa.cli:main"
+audioqa-web = "audioqa.web:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
