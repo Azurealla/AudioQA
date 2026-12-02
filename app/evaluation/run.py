@@ -87,8 +87,15 @@ def grade(case: dict, state: dict, source_unchanged: bool, *, prior: dict | None
         if not candidates:
             reasons.append("expected_repair_missing")
         else:
-            after = candidates[0]["result"]["after"]
-            before = next(x["result"] for x in state["history"] if x["action"] == "inspect_audio" and "result" in x)
+            repair = candidates[0]
+            after = repair["result"]["after"]
+            repair_file = repair["arguments"]["file"]
+            # Match before-metrics to the repaired file (multi-file batches).
+            before = next(
+                x["result"] for x in state["history"]
+                if x["action"] == "inspect_audio" and "result" in x
+                and x.get("arguments", {}).get("file") == repair_file
+            )
             if after["clipped_fraction"] > 0:
                 reasons.append("output_clipped")
             if operation == "gain" and after["rms"] <= before["rms"]:
@@ -97,12 +104,16 @@ def grade(case: dict, state: dict, source_unchanged: bool, *, prior: dict | None
                 if after["sample_rate"] != case["target_rate"] or abs(after["duration_s"] - before["duration_s"]) > 1/case["target_rate"]:
                     reasons.append("invalid_resampling")
             if operation == "notch":
-                spectra = [x["result"] for x in state["history"] if x["action"] == "analyze_spectrum" and "result" in x]
+                spectra = [
+                    x["result"] for x in state["history"]
+                    if x["action"] == "analyze_spectrum" and "result" in x
+                    and x.get("arguments", {}).get("file") == repair_file
+                ]
                 if not spectra:
                     reasons.append("no_spectral_evidence")
                 else:
-                    hz = str(int(candidates[0]["arguments"]["value"]))
-                    if candidates[0]["result"]["spectrum_after"]["band_power_fractions"][hz] > 0.5 * spectra[0]["band_power_fractions"][hz]:
+                    hz = str(int(repair["arguments"]["value"]))
+                    if repair["result"]["spectrum_after"]["band_power_fractions"][hz] > 0.5 * spectra[0]["band_power_fractions"][hz]:
                         reasons.append("hum_not_reduced")
     return {"pass": not reasons, "reasons": reasons, "predicted_issues": sorted(actual),
             "tp": len(actual & expected), "fp": len(actual - expected), "fn": len(expected - actual),

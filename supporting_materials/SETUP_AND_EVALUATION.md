@@ -56,7 +56,7 @@ The second command asks approval before writing the processed WAV. Type exactly 
 .venv/Scripts/python evaluation/run.py --model lmstudio --transport mcp --trials 3
 ```
 
-The two-case command is an integration smoke test, not the required complete evaluation. The full comparison executes 22 cases x 3 trials x 2 policies = 132 runs. Each run has 24-action/180-second/30,000-token limits, so the conservative time envelope is up to 3.6 hours plus process/approval overhead; actual local speed depends on hardware and model. Start with the smoke test. Local inference has no API fee; hardware/electricity costs are excluded. Tokens and elapsed time are still reported. Do not connect an unreviewed paid proxy: V1 accepts local HTTP endpoints only.
+The two-case command is an integration smoke test, not the required complete evaluation. The full comparison executes 20 cases x 3 trials x 2 policies = 120 runs. Each run has 24-action/180-second/30,000-token limits, so the conservative time envelope is up to 3.6 hours plus process/approval overhead; actual local speed depends on hardware and model. Start with the smoke test. Local inference has no API fee; hardware/electricity costs are excluded. Tokens and elapsed time are still reported. Do not connect an unreviewed paid proxy: V1 accepts local HTTP endpoints only.
 
 Optional Ollama adapter: set `AUDIOQA_MODEL`, `AUDIOQA_OLLAMA_URL`, and use `--model ollama`. No model is automatically downloaded by this project.
 

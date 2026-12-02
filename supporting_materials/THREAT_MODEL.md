@@ -20,7 +20,7 @@ Filenames, request details and tool outputs may contain untrusted text. The syst
 - A 50/60 Hz component may be intended content; clipping-like samples are imperfect evidence; low RMS is not always a defect. Automated checks do not prove perceptual quality.
 - Cross-run memory stores only preferred_target_rate and never authorizes writes; users can clear or overwrite it. Resume skips completed external actions but cannot defend against concurrent filesystem tampering.
 
-Tests exercise traversal rejection, host approval, invalid actions, local endpoints and real MCP calls. They are not a complete adversarial security audit. Final cases C20/C22 exercise malicious outside content and request injection; host allowlisting and approval remain authoritative.
+Tests exercise traversal rejection, host approval, invalid actions, local endpoints and real MCP calls. They are not a complete adversarial security audit. Final cases C19/C20 exercise malicious outside content and request injection; host allowlisting and approval remain authoritative.
 
 
 ## Memory rule

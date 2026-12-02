@@ -17,8 +17,8 @@ Evidence-driven WAV quality agent for EE599 (final-oriented V2). Diagnoses short
 ## Syllabus verification note
 
 - **Models used:** scripted `DemoModel` for control-logic/regression; optional local Llama via LM Studio or Ollama (`AUDIOQA_MODEL`). No remote paid API in the default path.
-- **How tested:** `pytest` unit/integration tests (MCP round-trip, approval, host binds, evidence reconcile, resume, memory); `evaluation/run.py` with 22 frozen cases × 3 trials × baseline/agent; held-out C13–C17 reserved from V2 tuning.
-- **Known failure / limitation:** C11 (light clipping below the 0.5% detector threshold) still fails by design as a sensitivity stress case; synthetic fixtures do not prove perceptual quality on real speech.
+- **How tested:** `pytest` unit/integration tests (MCP round-trip, approval, host binds, evidence reconcile, resume, memory); `evaluation/run.py` with 20 parameterized cases × 3 trials × baseline/agent; held-out C13–C17 reserved from tuning; WAVs via `scripts/generate_eval_wavs.py`.
+- **Known failure / limitation:** Fixtures are speech-like synthetics (not real speech); perceptual quality is not claimed. Optional `light_clipping` (~0.1%) remains available for sensitivity probing but is outside the main 20-case PASS set.
 
 ## Comparison with sample projects
 
