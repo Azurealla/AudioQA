@@ -60,6 +60,21 @@ The two-case command is an integration smoke test, not the required complete eva
 
 Optional Ollama adapter: set `AUDIOQA_MODEL`, `AUDIOQA_OLLAMA_URL`, and use `--model ollama`. No model is automatically downloaded by this project.
 
+## Run with DeepSeek (optional remote API)
+
+DeepSeek is OpenAI-compatible chat completions. Unlike LM Studio/Ollama, this provider is **not** localhost-only: request text, filenames, and tool JSON go to DeepSeek’s servers. Raw WAV samples are still not uploaded. Estimated token USD is written into traces (`api_cost_usd`).
+
+1. Create an API key at DeepSeek and put it in `.env` as `DEEPSEEK_API_KEY=...` (never commit `.env`).
+2. Set `AUDIOQA_MODEL=deepseek-chat` (or `deepseek-reasoner`) and optionally `DEEPSEEK_BASE_URL=https://api.deepseek.com`.
+3. Run:
+
+```powershell
+.venv\Scripts\python -m audioqa.cli data/generated/hum50 --model deepseek --transport mcp
+.venv\Scripts\python evaluation/run.py --model deepseek --transport direct --cases C01 --trials 1
+```
+
+CI and default `pytest` use mocked HTTP only; a live DeepSeek smoke test runs only when `DEEPSEEK_API_KEY` is already set in the environment.
+
 ## Repeat the offline comparison
 
 ```powershell

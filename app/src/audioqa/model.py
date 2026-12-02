@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import urllib.error
 import urllib.request
 from urllib.parse import urlparse
 
@@ -10,7 +11,24 @@ from urllib.parse import urlparse
 def local_url(url: str) -> str:
     parsed = urlparse(url)
     if parsed.scheme != "http" or parsed.hostname not in ("localhost", "127.0.0.1", "::1") or parsed.username or parsed.password:
-        raise ValueError("V1 permits only a local HTTP model endpoint; audio evidence is not sent to remote servers")
+        raise ValueError("LM Studio/Ollama permit only a local HTTP model endpoint")
+    return url.rstrip("/")
+
+
+def remote_api_url(url: str) -> str:
+    """Allow HTTPS remote OpenAI-compatible APIs (DeepSeek). Reject credentials-in-URL."""
+    parsed = urlparse(url)
+    if parsed.username or parsed.password:
+        raise ValueError("Model endpoint URL must not embed username/password; use DEEPSEEK_API_KEY")
+    host = (parsed.hostname or "").lower()
+    local = host in ("localhost", "127.0.0.1", "::1")
+    if local:
+        if parsed.scheme != "http":
+            raise ValueError("Local model endpoints must use http://localhost")
+    elif parsed.scheme != "https":
+        raise ValueError("Remote DeepSeek endpoints must use HTTPS")
+    if not host:
+        raise ValueError("Model endpoint URL is missing a host")
     return url.rstrip("/")
 
 
@@ -19,12 +37,18 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise ValueError("Model endpoint redirects are disabled")
 
 
-def post_local(url: str, payload: dict, timeout: float) -> dict:
-    request = urllib.request.Request(url, data=json.dumps(payload).encode(),
-                                    headers={"Content-Type": "application/json"})
+def post_json(url: str, payload: dict, timeout: float, *, headers: dict | None = None) -> dict:
+    request_headers = {"Content-Type": "application/json"}
+    if headers:
+        request_headers.update(headers)
+    request = urllib.request.Request(url, data=json.dumps(payload).encode(), headers=request_headers)
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
     with opener.open(request, timeout=timeout) as response:
         return json.load(response)
+
+
+def post_local(url: str, payload: dict, timeout: float) -> dict:
+    return post_json(url, payload, timeout)
 
 SYSTEM = """You are AudioQA, a conservative WAV quality agent.
 Choose exactly ONE next action as JSON: {"action": NAME, "arguments": OBJECT}.
@@ -188,6 +212,109 @@ class LMStudioModel:
                           "raw_response": text, "finish_reason": response["choices"][0].get("finish_reason"),
                           "system_prompt": instruction, "response_schema": schema,
                           "sampling": {"temperature": 0, "seed": self.seed, "max_tokens": 1200}}
+
+
+def estimate_deepseek_cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:
+    """Rough USD estimate from env rates (per 1M tokens). Traced only; not a billing guarantee."""
+    # Defaults approximate published deepseek-chat list rates; override via .env if needed.
+    default_in, default_out = (0.28, 0.42)
+    if "reasoner" in model.lower():
+        default_in, default_out = (0.55, 2.19)
+    per_m_in = float(os.getenv("DEEPSEEK_INPUT_USD_PER_MTOK", str(default_in)))
+    per_m_out = float(os.getenv("DEEPSEEK_OUTPUT_USD_PER_MTOK", str(default_out)))
+    return round((input_tokens * per_m_in + output_tokens * per_m_out) / 1_000_000.0, 8)
+
+
+class DeepSeekModel:
+    """Remote OpenAI-compatible chat completions against DeepSeek (context leaves the machine)."""
+    simulated = False
+
+    def __init__(self, seed: int = 0):
+        self.api_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
+        if not self.api_key:
+            raise ValueError("Set DEEPSEEK_API_KEY in .env for --model deepseek")
+        self.model = os.getenv("AUDIOQA_MODEL", "deepseek-chat").strip() or "deepseek-chat"
+        self.url = remote_api_url(os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com"))
+        self.timeout = float(os.getenv("AUDIOQA_MODEL_TIMEOUT", "60"))
+        self.seed = seed
+
+    def decide(self, context: dict) -> tuple[dict, dict]:
+        report_only = context.get("policy") == "baseline"
+        schema = action_schema(report_only, context)
+        instruction = SYSTEM
+        if report_only:
+            instruction = (
+                "You write AudioQA reports from completed measurements. Return ONLY the finish "
+                "action with findings for every input and a summary. No tools remain available. "
+                "Diagnose original inputs using all history, respecting the user's intent. Report "
+                "repairs separately in the summary. A 50/60 Hz candidate is not necessarily unwanted "
+                "hum. A transient tool error is not proof of unreadable audio. Explain missing "
+                "parameters. Never invent measurements."
+            )
+        messages = [{"role": "system", "content": instruction},
+                    {"role": "user", "content": json.dumps(context, ensure_ascii=False)}]
+        base = {"model": self.model, "temperature": 0, "max_tokens": 1200, "stream": False,
+                "messages": messages}
+        # Prefer json_schema when the endpoint accepts it; fall back to json_object, then plain JSON.
+        format_attempts: list[dict | None] = [
+            {"type": "json_schema", "json_schema": {"name": "audioqa_action", "schema": schema}},
+            {"type": "json_object"},
+            None,
+        ]
+        response = None
+        used_format = None
+        last_http = None
+        for fmt in format_attempts:
+            payload = dict(base)
+            if fmt is not None:
+                payload["response_format"] = fmt
+            else:
+                payload["messages"] = [
+                    {"role": "system", "content": instruction + "\nReturn ONLY a single JSON object."},
+                    messages[1],
+                ]
+            try:
+                response = post_json(
+                    self.url + "/chat/completions", payload, self.timeout,
+                    headers={"Authorization": f"Bearer {self.api_key}"},
+                )
+                used_format = fmt["type"] if isinstance(fmt, dict) else "none"
+                break
+            except urllib.error.HTTPError as error:
+                last_http = error
+                body = error.read().decode("utf-8", errors="replace")
+                # Unsupported response_format → try next mode; other HTTP errors propagate.
+                if error.code in (400, 422) and fmt is not None:
+                    continue
+                raise ValueError(f"DeepSeek HTTP {error.code}: {body[:500]}") from error
+        if response is None:
+            detail = ""
+            if last_http is not None:
+                detail = f" (last HTTP {last_http.code})"
+            raise ValueError(f"DeepSeek rejected all structured-output modes{detail}")
+
+        text = response["choices"][0]["message"]["content"]
+        usage = response.get("usage", {})
+        input_tokens = int(usage.get("prompt_tokens", 0) or 0)
+        output_tokens = int(usage.get("completion_tokens", 0) or 0)
+        try:
+            proposal = json.loads(text)
+        except json.JSONDecodeError:
+            proposal = {"action": "invalid_json", "arguments": {}}
+        return proposal, {
+            "model": response.get("model", self.model),
+            "input_tokens": input_tokens,
+            "output_tokens": output_tokens,
+            "api_cost_usd": estimate_deepseek_cost_usd(self.model, input_tokens, output_tokens),
+            "raw_response": text,
+            "finish_reason": response["choices"][0].get("finish_reason"),
+            "system_prompt": instruction,
+            "response_schema": schema if used_format == "json_schema" else None,
+            "response_format": used_format,
+            "provider": "deepseek",
+            "remote": True,
+            "sampling": {"temperature": 0, "seed": self.seed, "max_tokens": 1200},
+        }
 
 
 def evidence_issues(history: list[dict]) -> dict[str, list[str]]:

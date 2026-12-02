@@ -29,6 +29,14 @@ python -m audioqa.cli --clear-memory
 
 For actual model inference, start LM Studio, set `AUDIOQA_MODEL` in `.env`, and use `--model lmstudio`.
 
+Optional remote DeepSeek (OpenAI-compatible chat completions; context leaves the machine):
+
+```bash
+# .env: DEEPSEEK_API_KEY=...  AUDIOQA_MODEL=deepseek-chat  DEEPSEEK_BASE_URL=https://api.deepseek.com
+python -m audioqa.cli data/generated/hum50 --model deepseek --transport mcp
+python evaluation/run.py --model deepseek --transport direct --cases C01 --trials 1
+```
+
 ```bash
 python -m pytest -q
 python evaluation/run.py --model demo --transport direct --trials 3

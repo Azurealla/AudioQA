@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 
 from audioqa.engine import Runner
 from audioqa import memory as memory_store
-from audioqa.model import DemoModel, LMStudioModel, OllamaModel
+from audioqa.model import DemoModel, DeepSeekModel, LMStudioModel, OllamaModel
 
 
 def main():
@@ -15,7 +15,7 @@ def main():
     parser = argparse.ArgumentParser(description="AudioQA final-oriented audio quality agent")
     parser.add_argument("input", type=Path, nargs="?", help="Folder with 1-8 short WAV files")
     parser.add_argument("--output", type=Path, default=Path("runs"))
-    parser.add_argument("--model", choices=["demo", "lmstudio", "ollama"], default="demo")
+    parser.add_argument("--model", choices=["demo", "lmstudio", "ollama", "deepseek"], default="demo")
     parser.add_argument("--transport", choices=["mcp", "direct"], default="mcp")
     parser.add_argument("--policy", choices=["agent", "baseline"], default="agent")
     parser.add_argument("--request", default="Check all files, including possible 50/60 Hz hum")
@@ -55,7 +55,12 @@ def main():
         return input("Create this processed audio? Type yes to approve: ").strip().lower() == "yes"
 
     try:
-        model = {"demo": DemoModel, "lmstudio": LMStudioModel, "ollama": OllamaModel}[args.model]()
+        model = {
+            "demo": DemoModel,
+            "lmstudio": LMStudioModel,
+            "ollama": OllamaModel,
+            "deepseek": DeepSeekModel,
+        }[args.model]()
         if args.resume is not None:
             state = asyncio.run(Runner.from_saved(
                 args.resume, model, approve=approve, max_steps=args.max_steps,

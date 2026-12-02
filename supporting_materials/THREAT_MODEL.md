@@ -2,7 +2,7 @@
 
 ## Access and changes
 
-The model receives selected relative filenames, user requests and tool measurements. Model endpoints are restricted to local HTTP hosts; automatic redirects and environment HTTP proxies are disabled for model requests. Raw audio is not sent to the language model. The MCP subprocess can read only selected-root WAV paths through the registered tool implementations; resolved paths reject traversal and escaping symlinks. WAV duration, file bytes, sample rate and channel count are bounded before sample loading. This is application-level containment, not an operating-system sandbox for a compromised dependency.
+The model receives selected relative filenames, user requests and tool measurements. LM Studio and Ollama endpoints remain restricted to local HTTP hosts. Optional `--model deepseek` uses a remote HTTPS OpenAI-compatible API: prompts, filenames, user request text, and tool measurement JSON leave the machine (raw WAV bytes are still not uploaded). Automatic redirects and environment HTTP proxies are disabled for model requests. The MCP subprocess can read only selected-root WAV paths through the registered tool implementations; resolved paths reject traversal and escaping symlinks. WAV duration, file bytes, sample rate and channel count are bounded before sample loading. This is application-level containment, not an operating-system sandbox for a compromised dependency.
 
 The host creates state, traces and reports in a unique run directory outside the selected input directory. Processing requires both the user's `--repair` request and a separate explicit approval for each concrete proposal. The proposal identifies the source digest, operation, parameter and output path. The source digest is checked again after approval. Denied operations do not write audio. There are no tools for deletion, source overwrite, shell execution, messages, purchases or arbitrary network requests.
 
@@ -16,7 +16,8 @@ Filenames, request details and tool outputs may contain untrusted text. The syst
 - Intentionally crafted WAV files may exploit decoder/native-library vulnerabilities. Keep dependencies current and use trusted/synthetic inputs for the prototype; resource limits do not eliminate decoder risk.
 - Concurrent local tampering with files or the run directory is not comprehensively prevented. This is a single-user teaching prototype, not a hardened multiuser service.
 - A single in-flight model request can exceed the token budget checked between calls. Request output is bounded; provider timeouts bound waiting. Human approval waiting can exceed the agent's wall-clock budget.
-- Traces can contain filenames, requests and measurement details. They are local files with normal user permissions, without encryption or automated redaction. Review before sharing private recordings or logs.
+- Traces can contain filenames, requests and measurement details. They are local files with normal user permissions, without encryption or automated redaction. Review before sharing private recordings or logs. DeepSeek runs also record estimated `api_cost_usd` from token usage; treat cost fields as approximate, not invoices.
+- Choosing DeepSeek (or any remote provider) expands the trust boundary to that vendor’s network and retention policies. Prefer local LM Studio/Ollama when audio-related metadata must stay on-machine.
 - A 50/60 Hz component may be intended content; clipping-like samples are imperfect evidence; low RMS is not always a defect. Automated checks do not prove perceptual quality.
 - Cross-run memory stores only preferred_target_rate and never authorizes writes; users can clear or overwrite it. Resume skips completed external actions but cannot defend against concurrent filesystem tampering.
 

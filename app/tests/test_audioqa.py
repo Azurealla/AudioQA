@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -9,7 +10,14 @@ import soundfile as sf
 
 from audioqa.audio import inspect, resolve_audio, sha256, spectrum, transform
 from audioqa.engine import Runner
-from audioqa.model import DemoModel, LMStudioModel, action_schema, local_url
+from audioqa.model import (
+    DemoModel,
+    DeepSeekModel,
+    LMStudioModel,
+    action_schema,
+    local_url,
+    remote_api_url,
+)
 from audioqa.transport import connect
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evaluation"))
@@ -97,6 +105,14 @@ def test_local_model_endpoint_boundary():
         local_url("https://example.org/v1")
 
 
+def test_remote_api_url_allows_https_deepseek():
+    assert remote_api_url("https://api.deepseek.com") == "https://api.deepseek.com"
+    with pytest.raises(ValueError):
+        remote_api_url("http://api.deepseek.com")
+    with pytest.raises(ValueError):
+        remote_api_url("https://user:pass@api.deepseek.com")
+
+
 def test_lmstudio_response_and_usage(monkeypatch):
     monkeypatch.setenv("AUDIOQA_MODEL", "test-llama")
     def fake(url, payload, timeout):
@@ -108,6 +124,81 @@ def test_lmstudio_response_and_usage(monkeypatch):
     action, usage = LMStudioModel().decide({"files": ["input.wav"]})
     assert action["action"] == "inspect_audio"
     assert usage["input_tokens"] == 90 and usage["output_tokens"] == 12
+
+
+def test_deepseek_mocked_http_json_schema_then_cost(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test-not-real")
+    monkeypatch.setenv("AUDIOQA_MODEL", "deepseek-chat")
+    monkeypatch.setenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
+    monkeypatch.setenv("DEEPSEEK_INPUT_USD_PER_MTOK", "1.0")
+    monkeypatch.setenv("DEEPSEEK_OUTPUT_USD_PER_MTOK", "2.0")
+
+    def fake(url, payload, timeout, *, headers=None):
+        assert url == "https://api.deepseek.com/chat/completions"
+        assert headers and headers.get("Authorization") == "Bearer sk-test-not-real"
+        assert payload["response_format"]["type"] == "json_schema"
+        return {
+            "model": "deepseek-chat",
+            "choices": [{
+                "message": {"content": json.dumps({"action": "inspect_audio", "arguments": {"file": "input.wav"}})},
+                "finish_reason": "stop",
+            }],
+            "usage": {"prompt_tokens": 1000, "completion_tokens": 500},
+        }
+
+    monkeypatch.setattr("audioqa.model.post_json", fake)
+    action, usage = DeepSeekModel().decide({"files": ["input.wav"], "history": [], "repair_requested": False})
+    assert action["action"] == "inspect_audio"
+    assert usage["provider"] == "deepseek" and usage["remote"] is True
+    assert usage["response_format"] == "json_schema"
+    assert usage["input_tokens"] == 1000 and usage["output_tokens"] == 500
+    # (1000*1 + 500*2) / 1e6 = 0.002
+    assert usage["api_cost_usd"] == 0.002
+
+
+def test_deepseek_falls_back_to_json_object(monkeypatch):
+    import io
+    import urllib.error
+
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test-not-real")
+    monkeypatch.setenv("AUDIOQA_MODEL", "deepseek-chat")
+    attempts = []
+
+    def fake(url, payload, timeout, *, headers=None):
+        fmt = (payload.get("response_format") or {}).get("type")
+        attempts.append(fmt)
+        if fmt == "json_schema":
+            raise urllib.error.HTTPError(
+                url, 400, "Bad Request", hdrs=None, fp=io.BytesIO(b'{"error":"unsupported json_schema"}')
+            )
+        assert fmt == "json_object"
+        return {
+            "model": "deepseek-chat",
+            "choices": [{
+                "message": {"content": json.dumps({"action": "finish", "arguments": {"findings": [], "summary": "ok"}})},
+                "finish_reason": "stop",
+            }],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+        }
+
+    monkeypatch.setattr("audioqa.model.post_json", fake)
+    action, usage = DeepSeekModel().decide({
+        "files": ["input.wav"], "history": [], "repair_requested": False, "policy": "baseline",
+    })
+    assert attempts == ["json_schema", "json_object"]
+    assert action["action"] == "finish"
+    assert usage["response_format"] == "json_object"
+
+
+@pytest.mark.skipif(not os.getenv("DEEPSEEK_API_KEY"), reason="No DEEPSEEK_API_KEY; skip live call")
+def test_deepseek_live_optional_smoke():
+    """Live smoke only when a real key is present; never fails CI without secrets."""
+    action, usage = DeepSeekModel().decide({
+        "files": ["input.wav"], "request": "Check", "history": [],
+        "repair_requested": False, "target_rate": None,
+    })
+    assert "action" in action
+    assert usage.get("provider") == "deepseek"
 
 
 def test_real_mcp_roundtrip(tmp_path):

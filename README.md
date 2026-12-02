@@ -16,7 +16,7 @@ Evidence-driven WAV quality agent for EE599 (final-oriented V2). Diagnoses short
 
 ## Syllabus verification note
 
-- **Models used:** scripted `DemoModel` for control-logic/regression; optional local Llama via LM Studio or Ollama (`AUDIOQA_MODEL`). No remote paid API in the default path.
+- **Models used:** scripted `DemoModel` for control-logic/regression; optional local Llama via LM Studio or Ollama (`AUDIOQA_MODEL`); optional remote DeepSeek (`--model deepseek`, `DEEPSEEK_API_KEY`). Default path stays local; DeepSeek sends context off-machine and traces estimated API cost.
 - **How tested:** `pytest` unit/integration tests (MCP round-trip, approval, host binds, evidence reconcile, resume, memory); `evaluation/run.py` with 20 parameterized cases × 3 trials × baseline/agent; held-out C13–C17 reserved from tuning; WAVs via `scripts/generate_eval_wavs.py`.
 - **Known failure / limitation:** Fixtures are speech-like synthetics (not real speech); perceptual quality is not claimed. Optional `light_clipping` (~0.1%) remains available for sensitivity probing but is outside the main 20-case PASS set.
 

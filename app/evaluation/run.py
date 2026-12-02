@@ -18,7 +18,7 @@ from dotenv import load_dotenv
 from audioqa.audio import sha256
 from audioqa.engine import Runner, save_json
 from audioqa import memory as memory_store
-from audioqa.model import DemoModel, LMStudioModel, OllamaModel
+from audioqa.model import DemoModel, DeepSeekModel, LMStudioModel, OllamaModel
 
 sys.path.insert(0, str(Path(__file__).parent))
 from fixtures import make_fixture
@@ -171,9 +171,12 @@ async def evaluate(args):
         for case in cases:
             for trial in range(args.trials):
                 trial_dir = work / policy / case["id"] / str(trial)
-                model = {"demo": DemoModel, "lmstudio": LMStudioModel, "ollama": OllamaModel}[args.model](
-                    **({"seed": trial} if args.model != "demo" else {})
-                )
+                model = {
+                    "demo": DemoModel,
+                    "lmstudio": LMStudioModel,
+                    "ollama": OllamaModel,
+                    "deepseek": DeepSeekModel,
+                }[args.model](**({"seed": trial} if args.model != "demo" else {}))
                 state, judgment, model = await run_case(case, model, trial_dir, args, policy)
                 record = {"policy": policy, "case": case["id"], "trial": trial,
                           **judgment, "simulated": model.simulated,
@@ -190,7 +193,12 @@ async def evaluate(args):
                "approval_mode": "Simulated human decisions from frozen case fixtures; not actual human-subject testing",
                "settings": {"temperature": 0, "seed_per_trial": "0..k-1", "max_output_tokens_per_call": 1200,
                             "max_steps": args.max_steps, "max_seconds": args.max_seconds, "max_tokens": args.max_tokens,
-                            "transport": args.transport, "api_cost_scope": "Local API fee only; excludes electricity/hardware"},
+                            "transport": args.transport,
+                            "api_cost_scope": (
+                                "Estimated DeepSeek token USD from env rates; not a billing guarantee"
+                                if args.model == "deepseek"
+                                else "Local API fee only; excludes electricity/hardware"
+                            )},
                "models": sorted({json.loads((Path(r["run_dir"]) / "state.json").read_text(encoding="utf-8"))["model"] for r in records}),
                "metrics": {}}
     for policy in ("baseline", "agent"):
@@ -227,7 +235,15 @@ async def evaluate(args):
             for filename in ("trace.jsonl", "state.json", "report.json"):
                 (dest / filename).write_bytes((Path(record["run_dir"]) / filename).read_bytes())
     lines = ["# Evaluation results", "",
-             "**SIMULATED SCRIPTED CONTROL-LOGIC RESULTS — NOT REAL-MODEL EVALUATION.**" if args.model == "demo" else "**ACTUAL LOCAL MODEL EVALUATION.**",
+             (
+                 "**SIMULATED SCRIPTED CONTROL-LOGIC RESULTS — NOT REAL-MODEL EVALUATION.**"
+                 if args.model == "demo"
+                 else (
+                     "**ACTUAL REMOTE DEEPSEEK API EVALUATION (context leaves the machine; cost estimated in traces).**"
+                     if args.model == "deepseek"
+                     else "**ACTUAL LOCAL MODEL EVALUATION.**"
+                 )
+             ),
              "", f"Cases: {len(cases)}; trials per case: {args.trials}; provider: {args.model}.",
              f"Held-out cases: {', '.join(summary['held_out_cases']) or '(none)'}.",
              "Approval responses are simulated fixtures. All other app/tool execution is real.", "",
@@ -252,7 +268,7 @@ async def evaluate(args):
 def main():
     load_dotenv()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", choices=["demo", "lmstudio", "ollama"], default="demo")
+    parser.add_argument("--model", choices=["demo", "lmstudio", "ollama", "deepseek"], default="demo")
     parser.add_argument("--transport", choices=["mcp", "direct"], default="mcp")
     parser.add_argument("--trials", type=int, default=3)
     parser.add_argument("--cases", help="Optional comma-separated case IDs (smoke tests only)")
@@ -264,9 +280,19 @@ def main():
     args = parser.parse_args()
     if args.trials < 1 or args.trials > 10:
         parser.error("Use 1-10 trials")
-    if args.model != "demo" and not os.getenv("AUDIOQA_MODEL"):
+    if args.model in ("lmstudio", "ollama") and not os.getenv("AUDIOQA_MODEL"):
         parser.error("Set AUDIOQA_MODEL in .env first")
-    print(f"Planned runs: two policies x selected cases x {args.trials} trials. Local inference; no paid API.")
+    if args.model == "deepseek" and not os.getenv("DEEPSEEK_API_KEY"):
+        parser.error("Set DEEPSEEK_API_KEY in .env for --model deepseek")
+    if args.model == "deepseek":
+        print(
+            f"Planned runs: two policies x selected cases x {args.trials} trials. "
+            "DeepSeek remote API — prompts/context leave this machine; estimated USD cost is traced."
+        )
+    elif args.model == "demo":
+        print(f"Planned runs: two policies x selected cases x {args.trials} trials. Scripted demo; no LLM.")
+    else:
+        print(f"Planned runs: two policies x selected cases x {args.trials} trials. Local inference; no paid API.")
     asyncio.run(evaluate(args))
 
 
