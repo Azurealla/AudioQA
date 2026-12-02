@@ -124,7 +124,7 @@ python -m audioqa.cli --clear-memory
 ```bash
 cd app
 python scripts/make_demo.py              # 小库 → data/generated/
-python scripts/generate_eval_wavs.py     # 完整评测套件用的 WAV
+python scripts/generate_eval_wavs.py     # 20-case pack → data/eval_cases_wav/
 ```
 
 合成信号与损坏配方在 `app/evaluation/fixtures.py`；正式评测由 `evaluation/run.py` 按 case 重新生成输入。

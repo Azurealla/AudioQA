@@ -2,7 +2,7 @@
 
 Source of truth: `app/evaluation/cases.json`.
 Deterministic starting data: `app/evaluation/fixtures.py` (parameterized recipes).
-Materialize WAVs for listening: `python scripts/generate_eval_wavs.py` → `app/data/eval_suite/`.
+Materialize WAVs for listening: `python scripts/generate_eval_wavs.py` → `app/data/eval_cases_wav/` (committed pack + README).
 
 Each independent trial creates fresh input, state, and memory. Approvals are simulated fixtures.
 
