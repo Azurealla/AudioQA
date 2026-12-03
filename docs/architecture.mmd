@@ -1,11 +1,11 @@
 flowchart TD
-    USER["User"] -->|"Request / Target rate / Resume"| CLI["CLI"]
-    CLI --> HOST["Agent Loop<br/>Validation / Limits / Resume"]
+    USER["User"] -->|"Request / Target rate / Resume"| CLI["CLI / Web Console"]
+    CLI --> HOST["Agent Host Loop<br/>Validation / Limits / Resume / Recoverable writes"]
 
-    HOST -->|"Context"| MODEL["Local LLM<br/>Llama / LM Studio / Demo"]
+    HOST -->|"Context"| MODEL["Model<br/>Demo / LM Studio / Ollama / DeepSeek"]
     MODEL -->|"Actions"| HOST
 
-    HOST <-->|"MCP stdio"| MCP["MCP Server<br/>Read-only"]
+    HOST <-->|"MCP stdio (preferred) or direct"| MCP["MCP Server<br/>Read-only tools"]
     MCP <-->|"Metrics"| INSPECT["inspect_audio<br/>Level / Silence / Clipping / Rate"]
     MCP <-->|"Spectrum"| SPECTRUM["analyze_spectrum<br/>50 / 60 Hz"]
     INPUT[("Original WAVs")] --> INSPECT
@@ -19,18 +19,18 @@ flowchart TD
     PREP --> APPROVAL{"Human Approval"}
     USER -->|"Approve / Deny"| APPROVAL
     APPROVAL -->|"Denied"| HOST
-    APPROVAL -->|"Approved"| WRITE["Host Writer<br/>Hash Check / Remeasure"]
+    APPROVAL -->|"Approved"| WRITE["Host Writer<br/>Hash Check / Remeasure<br/>Recoverable op record"]
     WRITE --> OUTPUT[("Processed WAVs")]
     WRITE -->|"Results"| HOST
 
-    HOST <-->|"Save / restore"| STATE[("State<br/>state.json")]
+    HOST <-->|"Save / restore / post-write recover"| STATE[("State<br/>state.json + recoverable_ops")]
     HOST <-->|"Advisory only"| MEMORY[("Memory<br/>preferred_target_rate")]
     HOST --> TRACE[("Traces<br/>trace.jsonl")]
     HOST --> REPORT["Report<br/>JSON / HTML"]
     OUTPUT -.->|"Playback"| REPORT
     USER -->|"--clear-memory / edit JSON"| MEMORY
 
-    CASES["22 Test Cases<br/>held-out / deny / resume / injection"] --> EVAL["Evaluation<br/>Baseline vs Agent<br/>pass@k / pass^k"]
+    CASES["20 Frozen Cases<br/>held-out C13–C17 / deny / resume / injection"] --> EVAL["Evaluation<br/>Baseline vs V1 vs Final<br/>pass@k / pass^k"]
     EVAL -.->|"Trials"| HOST
     STATE --> EVAL
     REPORT --> EVAL

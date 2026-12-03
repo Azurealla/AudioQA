@@ -1,16 +1,16 @@
 # Final-oriented architecture (V3)
 
-V3 keeps the V2 host loop and adds a FastAPI web console (`audioqa.web`) as an alternate front-end with waveform/spectrum visualization and browser approval.
+V3 keeps the V2 host loop and adds a FastAPI web console (`audioqa.web`) as an alternate front-end with waveform/spectrum visualization and browser approval. Final wrap-up adds **post-write interrupt recovery** (`recoverable_ops`) and a **three-arm** evaluation harness (Baseline / original V1 / Final).
 
 ```mermaid
 flowchart TD
     USER["User"] -->|"Request / Target rate / Resume"| CLI["CLI / Web Console"]
-    CLI --> HOST["Agent Loop<br/>Validation / Limits / Resume"]
+    CLI --> HOST["Agent Host Loop<br/>Validation / Limits / Resume / Recoverable writes"]
 
-    HOST -->|"Context"| MODEL["Local LLM<br/>Llama / LM Studio / Demo"]
+    HOST -->|"Context"| MODEL["Model<br/>Demo / LM Studio / Ollama / DeepSeek"]
     MODEL -->|"Actions"| HOST
 
-    HOST <-->|"MCP stdio"| MCP["MCP Server<br/>Read-only"]
+    HOST <-->|"MCP stdio (preferred) or direct"| MCP["MCP Server<br/>Read-only tools"]
     MCP <-->|"Metrics"| INSPECT["inspect_audio<br/>Level / Silence / Clipping / Rate"]
     MCP <-->|"Spectrum"| SPECTRUM["analyze_spectrum<br/>50 / 60 Hz"]
     INPUT[("Original WAVs")] --> INSPECT
@@ -24,18 +24,18 @@ flowchart TD
     PREP --> APPROVAL{"Human Approval"}
     USER -->|"Approve / Deny"| APPROVAL
     APPROVAL -->|"Denied"| HOST
-    APPROVAL -->|"Approved"| WRITE["Host Writer<br/>Hash Check / Remeasure"]
+    APPROVAL -->|"Approved"| WRITE["Host Writer<br/>Hash Check / Remeasure<br/>Recoverable op record"]
     WRITE --> OUTPUT[("Processed WAVs")]
     WRITE -->|"Results"| HOST
 
-    HOST <-->|"Save / restore"| STATE[("State<br/>state.json")]
+    HOST <-->|"Save / restore / post-write recover"| STATE[("State<br/>state.json + recoverable_ops")]
     HOST <-->|"Advisory only"| MEMORY[("Memory<br/>preferred_target_rate")]
     HOST --> TRACE[("Traces<br/>trace.jsonl")]
     HOST --> REPORT["Report<br/>JSON / HTML"]
     OUTPUT -.->|"Playback"| REPORT
     USER -->|"--clear-memory / edit JSON"| MEMORY
 
-    CASES["22 Test Cases<br/>held-out / deny / resume / injection"] --> EVAL["Evaluation<br/>Baseline vs Agent<br/>pass@k / pass^k"]
+    CASES["20 Frozen Cases<br/>held-out C13–C17 / deny / resume / injection"] --> EVAL["Evaluation<br/>Baseline vs V1 vs Final<br/>pass@k / pass^k"]
     EVAL -.->|"Trials"| HOST
     STATE --> EVAL
     REPORT --> EVAL
@@ -57,21 +57,22 @@ flowchart TD
 ## Boundaries and actual implementation
 
 - `src/audioqa/web.py` + `web/static/`: FastAPI console — upload/library, waveform & spectrum preview, provider select, live flow, threaded run so browser approval stays responsive, report/trace/cost.
-- `src/audioqa/engine.py`: application-controlled loop, Pydantic report validation, tool argument checks, step/time/token limits, approval and logging.
-- `src/audioqa/model.py`: LM Studio/Ollama adapters; structured next-action proposals; a separately labeled scripted demo.
+- `src/audioqa/engine.py`: application-controlled loop, Pydantic report validation, tool argument checks, step/time/token limits, approval, logging, resume, and **recoverable approved-write records** for post-write crash recovery.
+- `src/audioqa/model.py`: Demo / LM Studio / Ollama / DeepSeek adapters; structured next-action proposals; a separately labeled scripted demo.
 - The LM Studio adapter constrains action-specific argument shapes and removes completed measurements from the next-step schema. It exposes only evidence-supported, user-requested repair candidates; the model still chooses which available analyses/proposals to use and interprets the final findings. Baseline inference is constrained to a final report after its fixed pipeline.
 - `src/audioqa/mcp_server.py` and `transport.py`: real MCP stdio server/client, two read-only tools. Direct mode is an offline adapter, not an MCP demonstration.
 - `src/audioqa/audio.py`: bounded DSP calculations and transformations.
-- `evaluation/run.py`: independent case fixtures, simulated approval responses, objective grader, repeated-trial summaries.
+- `evaluation/run.py`: baseline vs final agent (two policies).
+- `evaluation/compare_three_way.py`: **Baseline / V1 Agent / Final Agent** on the same frozen `cases.json`, shared grader, k trials.
+- `evaluation/v1_snapshot/`: frozen original V1 package (see `PROVENANCE.md`); `v1_adapter.py` maps I/O without changing V1 decision/approval behavior.
 
-Default limits: 24 actions, 180 seconds of agent work, 30,000 reported model tokens, 1,200 output tokens per model call, 15 seconds per measurement call. Approval waiting is human-paced and can exceed the wall-clock limit; no further model action starts once the limit is reached. The model token limit is checked between calls; one in-flight request can cross it. State snapshots in V1 support inspection only, not resuming. There is no cross-run memory.
+Default limits: 24 actions, 180 seconds of agent work, 30,000 reported model tokens, 1,200 output tokens per model call, 15 seconds per measurement call. Approval waiting is human-paced and can exceed the wall-clock limit; no further model action starts once the limit is reached. The model token limit is checked between calls; one in-flight request can cross it.
 
 No audio write tool is exposed through MCP. Model and tool requests cannot approve themselves. Every approved repair is an independent alternative from the original; this version does not compose a multi-stage repair chain. Local reports and diagnostic logs are app-generated outputs; original user audio is never overwritten.
 
-
-## V2 control points
+## Control points (V2 → final)
 
 - **Host-bound target_rate:** when the user supplies a target, the host injects it into `inspect_audio` even if the model omits the argument.
 - **Evidence reconcile:** finish findings cannot keep objective labels absent from measurement flags.
-- **Resume:** `--resume RUN_DIR` restores `state.json` and continues; identical completed external actions are not re-executed.
-- **Memory:** `preferred_target_rate` in `AUDIOQA_MEMORY_PATH` / `~/.audioqa/memory.json`; `--show-memory`, `--set-memory-target-rate`, `--clear-memory`.
+- **Resume:** `--resume RUN_DIR` restores `state.json` and continues; identical completed external actions are not re-executed. If an approved WAV was written but the completion checkpoint did not land, resume **remeasures** the existing output from `recoverable_ops` and continues.
+- **Memory:** `preferred_target_rate` in `AUDIOQA_MEMORY_PATH` / `~/.audioqa/memory.json`; `--show-memory`, `--set-memory-target-rate`, `--clear-memory` (advisory only).

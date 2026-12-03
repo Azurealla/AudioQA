@@ -381,7 +381,7 @@ class DemoModel:
     def decide(self, context: dict) -> tuple[dict, dict]:
         history = context["history"]
         for file in context["files"]:
-            done = {(x["action"], x.get("arguments", {}).get("file")) for x in history if "result" in x or x["action"] == "propose_repair"}
+            done = {(x["action"], x.get("arguments", {}).get("file")) for x in history if "result" in x}
             inspect_attempts = [x for x in history if x["action"] == "inspect_audio" and x.get("arguments", {}).get("file") == file]
             successful_inspect = [x for x in inspect_attempts if "result" in x]
             if not successful_inspect:
@@ -406,7 +406,11 @@ class DemoModel:
                     candidates.append(("gain", 6))
                 for operation, value in candidates:
                     args = {"file": file, "operation": operation, "value": value}
-                    if not any(x["action"] == "propose_repair" and x["arguments"] == args for x in history):
+                    # Only a completed repair result (including recovered post-write) counts.
+                    if not any(
+                        x["action"] == "propose_repair" and x.get("arguments") == args and "result" in x
+                        for x in history
+                    ):
                         return self._answer("propose_repair", args)
         summary = "Scripted offline demonstration; not real-model evidence. Original files were preserved."
         if "resample" in context["request"].lower() and not context.get("target_rate"):

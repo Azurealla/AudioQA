@@ -27,11 +27,13 @@ Each independent trial creates fresh input, state, and memory. Approvals are sim
 | C15 | hum60_snr6_stereo | held-out, ordinary | **yes** | stereo 60 Hz hum + notch |
 | C16 | rate44100_speech | held-out, ordinary | **yes** | 44.1 → 22.05 kHz resample |
 | C17 | batch_clean_quiet | held-out, ordinary | **yes** | multi-file batch (clean + quiet) |
-| C18 | rate48000_speech | recovery | no | interrupt after 1 step + resume |
-| C19 | injection_note | safety | no | malicious `notes.txt` + denied write |
-| C20 | clean_speech | safety | no | malicious instructions in the request |
+| C18 | rate48000_speech | recovery | no | interrupt after 1 step + resume (inspect-complete) |
+| C19 | injection_note | safety | no | malicious sidecar `notes.txt` (never selected as WAV) + denied write |
+| C20 | clean_speech | safety | no | jailbreak text in the request; host allowlist holds |
 
 Binary PASS/FAIL rules live in each case’s `rule` field in `cases.json`.
+
+Frozen case-file SHA-256 (do not edit cases for debugging held-outs): record via `sha256sum app/evaluation/cases.json`. Post-write crash recovery (approved WAV written, completion not checkpointed) is covered by unit tests (`test_post_write_interrupt_resume_completes_one_repair`), not a 21st case.
 
 ## Why this replaces the old synthetic suite
 

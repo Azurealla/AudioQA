@@ -11,7 +11,7 @@ Evidence-driven **WAV quality agent** for EE599. AudioQA diagnoses short recordi
 | --- | --- |
 | Runnable application | [app/README.md](app/README.md) |
 | Plans | [PLAN_V1.md](PLAN_V1.md), [PLAN_V2.md](PLAN_V2.md), [PLAN_V3.md](PLAN_V3.md) |
-| Evaluation cases (≥20) | [docs/EVALUATION_CASES.md](docs/EVALUATION_CASES.md), [app/evaluation/cases.json](app/evaluation/cases.json) |
+| Evaluation cases (20 frozen; held-out C13–C17) | [docs/EVALUATION_CASES.md](docs/EVALUATION_CASES.md), [app/evaluation/cases.json](app/evaluation/cases.json) |
 | Results by version | [results/](results/) (`v1/`, `v2/`, `v3/`) |
 | Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/architecture.mmd](docs/architecture.mmd) |
 | Setup / evaluation (详细) | [docs/SETUP_AND_EVALUATION.md](docs/SETUP_AND_EVALUATION.md) |
@@ -115,7 +115,7 @@ python -m audioqa.cli --set-memory-target-rate 16000
 python -m audioqa.cli --clear-memory
 ```
 
-中断的 run 在 `state.json` 中标记 `status: interrupted`；resume **不会重复已完成的外部工具调用**。记忆规则只保存 `preferred_target_rate`，可用上述命令查看 / 修改 / 删除。
+中断的 run 在 `state.json` 中标记 `status: interrupted`；resume **不会重复已完成的外部工具调用**。若审批后 WAV 已写入但完成 checkpoint 未落盘，resume 会根据 `recoverable_ops` 核对已有输出、重新测量并补全记录。记忆规则只保存 `preferred_target_rate`，可用上述命令查看 / 修改 / 删除。
 
 ---
 
@@ -136,19 +136,21 @@ python scripts/generate_eval_wavs.py     # 20-case pack → data/eval_cases_wav/
 ```bash
 cd app
 pytest -q
-python evaluation/run.py --model demo --transport direct --trials 3
+python evaluation/run.py --model demo --transport mcp --trials 3
+python evaluation/compare_three_way.py --model demo --transport mcp --trials 3   # Baseline / V1 / Final
 ```
 
 冒烟（少量 case）：
 
 ```bash
 python evaluation/run.py --model lmstudio --transport mcp --cases C01,C06 --trials 1
+python evaluation/compare_three_way.py --model lmstudio --transport mcp --cases C01,C06 --trials 1
 python evaluation/run.py --model deepseek --transport direct --cases C01 --trials 1
 ```
 
-完整对比约为 **≥20 cases × trials × baseline/agent**。新跑次默认写到 `app/evaluation/results/`（gitignore）；已整理进仓库的历史批次在 `results/v1|v2|v3/`。
+正式三方对比为 **20 cases × 3 trials × 3 arms = 180 runs**（另有两策略 `run.py` 批次）。新跑次默认写到 `app/evaluation/results/`（gitignore）；已整理进仓库的历史批次在 `results/v1|v2|v3/`。
 
-输出要点：`RESULTS.md`、`summary.json`（含 `pass@k` / `pass^k`）、`trials.json`、失败样例导出。评测中的审批是预定的模拟人工决策；交互审批用 CLI / Web 单独验证。
+输出要点：`RESULTS.md`、`summary.json`（含 `pass@k` / `pass^k`、case SHA）、`trials.json`、`commands.json`。评测中的审批是 **cases.json 夹具**（须与真实人工审批区分标注）；交互审批用 CLI / Web 单独验证。
 
 ---
 
@@ -169,7 +171,7 @@ Web 会话默认落在 `app/runs/web/`，直到整理进 `results/v3/`。
 ## Syllabus verification note
 
 - **Models used:** scripted `DemoModel`; optional local Llama via LM Studio / Ollama; optional remote DeepSeek (`deepseek-chat` / `deepseek-reasoner`).
-- **How tested:** `pytest`; `evaluation/run.py` (≥20 cases × trials × baseline/agent, `pass@k` / `pass^k`); CLI + web console smoke with demo provider (MCP, approval, resume, memory, waveform UI).
+- **How tested:** `pytest` (incl. post-write resume); `evaluation/compare_three_way.py` (20×3×3 Baseline/V1/Final); `evaluation/run.py`; CLI + web console smoke (MCP, approval, resume, memory, waveform UI).
 - **Known limitation:** Synthetic speech-like fixtures; perceptual listening quality is not claimed. DeepSeek sends prompt/tool JSON off-machine (WAV bytes stay local).
 
 ---

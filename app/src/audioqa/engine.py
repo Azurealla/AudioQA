@@ -100,7 +100,8 @@ class Runner:
     def __init__(self, root: Path, output: Path, model, *, transport="mcp", policy="agent",
                  target_rate=None, repair_requested=False, request="Check audio quality",
                  approve=None, max_steps=24, max_seconds=180, max_tokens=30000,
-                 fault=None, interrupt_after=None, memory=None, target_rate_source=None,
+                 fault=None, interrupt_after=None, interrupt_after_write=False,
+                 memory=None, target_rate_source=None,
                  resume_dir: Path | None = None):
         self.root = root.resolve()
         if not self.root.is_dir():
@@ -122,6 +123,8 @@ class Runner:
         self.fault = fault
         self.fault_used = False
         self.interrupt_after = interrupt_after
+        self.interrupt_after_write = bool(interrupt_after_write)
+        self._write_interrupt_fired = False
         self.memory = memory or {}
         self._resumed = resume_dir is not None
         if resume_dir is not None:
@@ -133,6 +136,7 @@ class Runner:
                 raise ValueError(f"Run status {self.state.get('status')!r} cannot be resumed")
             self.state["status"] = "running"
             self.state["resumed"] = True
+            self.state.setdefault("recoverable_ops", [])
             # Keep previously completed external actions; do not clear history.
         else:
             self.run_dir = output.resolve() / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:8])
@@ -157,11 +161,13 @@ class Runner:
                               "correct/delete via CLI or memory JSON"
                           ),
                           "baseline": "Fixed inspect + spectrum per readable file, rule-based repair proposals, one model call for report" if policy == "baseline" else None,
-                          "resumed": False}
+                          "resumed": False,
+                          "recoverable_ops": []}
 
     @classmethod
     def from_saved(cls, run_dir: Path, model, *, approve=None, max_steps=None,
-                   max_seconds=None, max_tokens=None, interrupt_after=None, fault=None):
+                   max_seconds=None, max_tokens=None, interrupt_after=None,
+                   interrupt_after_write=False, fault=None):
         run_dir = Path(run_dir).resolve()
         state = json.loads((run_dir / "state.json").read_text(encoding="utf-8"))
         root = Path(state["input_root"])
@@ -174,10 +180,80 @@ class Runner:
             approve=approve, max_steps=max_steps or state["limits"]["max_steps"],
             max_seconds=max_seconds or state["limits"]["max_seconds"],
             max_tokens=max_tokens or state["limits"]["max_tokens"],
-            fault=fault, interrupt_after=interrupt_after, resume_dir=run_dir,
+            fault=fault, interrupt_after=interrupt_after,
+            interrupt_after_write=interrupt_after_write, resume_dir=run_dir,
             target_rate_source=state.get("target_rate_source"),
             memory={"preferred_target_rate": state.get("remembered_target_rate")},
         )
+
+    def _stable_repair_output(self, args: dict, approval_index: int) -> str:
+        """Deterministic relative path for an approved repair (resume-safe)."""
+        stem = Path(args["file"]).stem
+        op = args["operation"]
+        return f"repaired/{stem}-{op}-{approval_index}.wav"
+
+    def _upsert_recoverable_op(self, op: dict) -> None:
+        ops = self.state.setdefault("recoverable_ops", [])
+        for index, existing in enumerate(ops):
+            if existing.get("output") == op.get("output"):
+                ops[index] = op
+                break
+        else:
+            ops.append(op)
+        self.checkpoint()
+
+    def _complete_recoverable_write(self, op: dict) -> dict:
+        """Remeasure an already-written approved output and mark the op complete."""
+        target = self.run_dir / op["output"]
+        if not target.is_file():
+            raise RuntimeError(f"Recoverable write missing output: {op['output']}")
+        after = inspect(target.parent, target.name, self.state["target_rate"])
+        spec_after = spectrum(target.parent, target.name)
+        result = {
+            "approval": "approved",
+            "written": True,
+            "output": op["output"],
+            "after": after,
+            "spectrum_after": spec_after,
+            "recovered": True,
+            "note": "Measured output only; listening and task-specific quality evaluation are still needed.",
+        }
+        op = {**op, "status": "completed", "result": result}
+        self._upsert_recoverable_op(op)
+        return result
+
+    def recover_pending_writes(self) -> list[dict]:
+        """On resume: finish approved writes that landed on disk before checkpoint."""
+        recovered = []
+        for op in list(self.state.get("recoverable_ops") or []):
+            if op.get("status") not in ("approved_pending_write", "written_pending_complete"):
+                continue
+            if not op.get("approved"):
+                continue
+            args = op.get("arguments") or {}
+            already = any(
+                x.get("action") == "propose_repair"
+                and x.get("arguments") == args
+                and "result" in x
+                and x["result"].get("output") == op.get("output")
+                for x in self.state.get("history", [])
+            )
+            if already:
+                op["status"] = "completed"
+                self._upsert_recoverable_op(op)
+                continue
+            target = self.run_dir / op["output"]
+            if not target.is_file():
+                # Approved but write never happened — leave for a fresh propose_repair.
+                continue
+            # Same approved op + existing file → remeasure and checkpoint completion.
+            result = self._complete_recoverable_write(op)
+            record = {"action": "propose_repair", "arguments": args, "result": result}
+            self.state["history"].append(record)
+            self.trace("recover_pending_write", **record)
+            self.checkpoint()
+            recovered.append(record)
+        return recovered
 
     def trace(self, kind: str, **data):
         event = {"time": datetime.now(timezone.utc).isoformat(), "kind": kind, **data}
@@ -203,8 +279,10 @@ class Runner:
         digest = sha256(source)
         # Compute and validate in memory before asking for approval; no mutation.
         samples, rate = transform(self.root, args["file"], args["operation"], args["value"])
+        approval_index = len(self.state["approvals"])
+        output = self._stable_repair_output(args, approval_index)
         proposal = {**args, "source_sha256": digest,
-                    "output": f"repaired/{Path(args['file']).stem}-{args['operation']}-{len(self.state['approvals'])}.wav",
+                    "output": output,
                     "warning": "Each repair is an independent alternative from the original, not a chained pipeline."}
         allowed = self.approve(proposal) is True
         decision = {**proposal, "approved": allowed}
@@ -213,19 +291,50 @@ class Runner:
         self.checkpoint()
         if not allowed:
             return {"approval": "denied", "written": False}
+        recoverable = {
+            "id": f"repair-{approval_index}",
+            "action": "propose_repair",
+            "arguments": dict(args),
+            "output": output,
+            "source_sha256": digest,
+            "approved": True,
+            "status": "approved_pending_write",
+        }
+        self._upsert_recoverable_op(recoverable)
         if sha256(source) != digest:
             raise RuntimeError("Source changed after approval; refusing write")
-        target = self.run_dir / proposal["output"]
+        target = self.run_dir / output
         if target.exists():
-            raise RuntimeError("Refusing to overwrite an output")
+            # Resume path: approved op already wrote this exact output.
+            matching = next(
+                (op for op in self.state.get("recoverable_ops", [])
+                 if op.get("output") == output and op.get("approved")
+                 and op.get("arguments") == args),
+                None,
+            )
+            if matching is None:
+                raise RuntimeError("Refusing to overwrite an output")
+            return self._complete_recoverable_write(matching)
         target.parent.mkdir(exist_ok=True)
         sf.write(target, samples, rate, subtype="PCM_16")
+        recoverable = {**recoverable, "status": "written_pending_complete"}
+        self._upsert_recoverable_op(recoverable)
+        # Test-only: crash after WAV write but before history/result checkpoint.
+        if self.interrupt_after_write and not self._write_interrupt_fired:
+            self._write_interrupt_fired = True
+            self.state["status"] = "interrupted"
+            self.trace("run_interrupted_after_write", output=output, steps=self.state["steps"])
+            self.checkpoint()
+            raise InterruptedError("Injected post-write interrupt before completion checkpoint")
         # Re-measure the actual encoded output; do not claim perceptual improvement.
         after = inspect(target.parent, target.name, self.state["target_rate"])
         spec_after = spectrum(target.parent, target.name)
-        return {"approval": "approved", "written": True, "output": proposal["output"],
-                "after": after, "spectrum_after": spec_after,
-                "note": "Measured output only; listening and task-specific quality evaluation are still needed."}
+        result = {"approval": "approved", "written": True, "output": output,
+                  "after": after, "spectrum_after": spec_after,
+                  "note": "Measured output only; listening and task-specific quality evaluation are still needed."}
+        recoverable = {**recoverable, "status": "completed", "result": result}
+        self._upsert_recoverable_op(recoverable)
+        return result
 
     async def run(self) -> dict:
         start = time.monotonic()
@@ -235,6 +344,8 @@ class Runner:
             self.trace("run_start", configuration={k: v for k, v in self.state.items() if k != "history"})
         else:
             self.trace("run_resume", steps=self.state.get("steps", 0), history_len=len(self.state.get("history", [])))
+            # Finish approved WAV writes that crashed before the completion checkpoint.
+            self.recover_pending_writes()
         self.checkpoint()
         baseline_report_called = self._resumed and any(
             x.get("action") == "finish" for x in self.state.get("history", [])
@@ -317,6 +428,7 @@ class Runner:
                     record = {"action": action, "arguments": args}
                     tool_start = time.monotonic()
                     self.trace("tool_request", **record)
+                    interrupted_mid_write = False
                     try:
                         if any(x["action"] == action and x["arguments"] == args and "result" in x for x in self.state["history"]):
                             raise ValueError("Identical completed action is not repeated")
@@ -332,11 +444,18 @@ class Runner:
                             result = await asyncio.wait_for(tools.call(action, args), timeout=min(15, max(0.01, self.max_seconds-(prior_elapsed + time.monotonic()-start))))
                         record["result"] = result
                         completed_external.add(fingerprint)
+                    except InterruptedError as error:
+                        # Post-write crash injection: WAV + recoverable_ops already persisted.
+                        record["error"] = f"{type(error).__name__}: {error}"
+                        interrupted_mid_write = True
                     except Exception as error:
                         record["error"] = f"{type(error).__name__}: {error}"
                     self.state["history"].append(record)
                     self.trace("tool_result", **record, elapsed_s=time.monotonic()-tool_start)
                     self.checkpoint()
+                    if interrupted_mid_write:
+                        self.state["status"] = "interrupted"
+                        break
                     if self.interrupt_after is not None and self.state["steps"] >= self.interrupt_after:
                         self.state["status"] = "interrupted"
                         self.trace("run_interrupted", steps=self.state["steps"])
@@ -344,9 +463,10 @@ class Runner:
                 else:
                     self.state["status"] = "limit_reached"
         except Exception as error:
-            self.state["status"] = "error"
-            self.state["error"] = describe_error(error)
-            self.trace("run_error", error=self.state["error"])
+            if self.state.get("status") != "interrupted":
+                self.state["status"] = "error"
+                self.state["error"] = describe_error(error)
+                self.trace("run_error", error=self.state["error"])
         self.state["elapsed_s"] = prior_elapsed + (time.monotonic() - start)
         self.state["run_dir"] = str(self.run_dir)
         self.checkpoint()
