@@ -13,7 +13,7 @@ Evidence-driven **WAV quality agent** for EE599. AudioQA diagnoses short recordi
 | Plans | [PLAN_V1.md](PLAN_V1.md), [PLAN_V2.md](PLAN_V2.md), [PLAN_V3.md](PLAN_V3.md) |
 | Evaluation cases (≥20) | [docs/EVALUATION_CASES.md](docs/EVALUATION_CASES.md), [app/evaluation/cases.json](app/evaluation/cases.json) |
 | Results by version | [results/](results/) (`v1/`, `v2/`, `v3/`) |
-| Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/architecture.mmd](docs/architecture.mmd) |
+| Architecture (FINAL Mermaid) | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/architecture.mmd](docs/architecture.mmd) |
 | Setup / evaluation (详细) | [docs/SETUP_AND_EVALUATION.md](docs/SETUP_AND_EVALUATION.md) |
 | Threat model | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) |
 | Historical notes | [Past Review/](Past%20Review/) |
