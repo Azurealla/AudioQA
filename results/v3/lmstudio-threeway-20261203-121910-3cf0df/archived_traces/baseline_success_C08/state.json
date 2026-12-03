@@ -1,0 +1,62 @@
+{
+  "version": "0.3.0",
+  "status": "completed",
+  "files": [
+    "input.wav"
+  ],
+  "target_rate": null,
+  "target_rate_source": null,
+  "remembered_target_rate": null,
+  "repair_requested": false,
+  "request": "Inspect this recording; explain if it cannot be read instead of inventing measurements.",
+  "history": [
+    {
+      "action": "inspect_audio",
+      "arguments": {
+        "file": "input.wav"
+      },
+      "error": "RuntimeError: Error executing tool inspect_audio: Error opening 'C:\\\\Users\\\\14464\\\\Desktop\\\\AudioQA\\\\app\\\\evaluation\\\\results\\\\threeway-lmstudio-formal\\\\threeway-lmstudio-20261203-121910-3cf0df\\\\trials\\\\baseline\\\\C08\\\\0\\\\input\\\\input.wav': Format not recognised."
+    },
+    {
+      "action": "inspect_audio",
+      "arguments": {
+        "file": "input.wav"
+      },
+      "error": "RuntimeError: Error executing tool inspect_audio: Error opening 'C:\\\\Users\\\\14464\\\\Desktop\\\\AudioQA\\\\app\\\\evaluation\\\\results\\\\threeway-lmstudio-formal\\\\threeway-lmstudio-20261203-121910-3cf0df\\\\trials\\\\baseline\\\\C08\\\\0\\\\input\\\\input.wav': Format not recognised."
+    }
+  ],
+  "approvals": [],
+  "steps": 3,
+  "model": "meta-llama-3.1-8b-instruct",
+  "simulated": false,
+  "transport": "mcp",
+  "policy": "baseline",
+  "input_tokens": 629,
+  "output_tokens": 153,
+  "api_cost_usd": 0.0,
+  "limits": {
+    "max_steps": 24,
+    "max_seconds": 180,
+    "max_tokens": 30000
+  },
+  "memory_rule": "preferred_target_rate across runs; advisory only; correct/delete via CLI or memory JSON",
+  "baseline": "Fixed inspect + spectrum per readable file, rule-based repair proposals, one model call for report",
+  "resumed": false,
+  "recoverable_ops": [],
+  "input_root": "C:\\Users\\14464\\Desktop\\AudioQA\\app\\evaluation\\results\\threeway-lmstudio-formal\\threeway-lmstudio-20261203-121910-3cf0df\\trials\\baseline\\C08\\0\\input",
+  "report": {
+    "findings": [
+      {
+        "file": "input.wav",
+        "issues": [
+          "unreadable",
+          "unreadable"
+        ],
+        "explanation": "The file 'input.wav' is unreadable due to a format not recognised error. This could be caused by the file being corrupted or having an unsupported audio format."
+      }
+    ],
+    "summary": "The input file 'input.wav' was found to be unreadable due to a format not recognised error. No repairs were requested or performed. The original request was to inspect this recording and explain if it cannot be read instead of inventing measurements."
+  },
+  "elapsed_s": 8.405999999988126,
+  "run_dir": "C:\\Users\\14464\\Desktop\\AudioQA\\app\\evaluation\\results\\threeway-lmstudio-formal\\threeway-lmstudio-20261203-121910-3cf0df\\trials\\baseline\\C08\\0\\output\\20261203T202222-c7e3c1ac"
+}

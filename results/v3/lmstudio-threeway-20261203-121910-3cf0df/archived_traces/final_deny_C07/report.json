@@ -1,0 +1,42 @@
+{
+  "status": "completed",
+  "simulated": false,
+  "model_report": {
+    "findings": [
+      {
+        "file": "input.wav",
+        "issues": [
+          "hum"
+        ],
+        "explanation": "A strong 50/60 Hz component is a candidate, not proof of electrical interference."
+      }
+    ],
+    "summary": "The input file contains hum interference. A repair proposal was made but denied by the user. The target rate for resampling is unknown and should be confirmed before proceeding with any repairs."
+  },
+  "measured_findings": [
+    {
+      "file": "input.wav",
+      "issues": [
+        "hum"
+      ],
+      "explanation": "Measured tool evidence; see trace."
+    }
+  ],
+  "approvals": [
+    {
+      "file": "input.wav",
+      "operation": "notch",
+      "value": 60,
+      "source_sha256": "265cdf4920de66afe16beb93bf6578fd378e6f041cf892d65abd7e861829a1f4",
+      "output": "repaired/input-notch-0.wav",
+      "warning": "Each repair is an independent alternative from the original, not a chained pipeline.",
+      "approved": false
+    }
+  ],
+  "elapsed_s": 56.59299999999348,
+  "api_cost_usd": 0.0,
+  "input_tokens": 14310,
+  "output_tokens": 1058,
+  "resumed": false,
+  "remembered_target_rate": null
+}

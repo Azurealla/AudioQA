@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>AudioQA report</title><style>body{font:16px system-ui;max-width:960px;margin:40px auto;padding:20px;background:#f5f7fb;color:#172238}pre{white-space:pre-wrap;background:white;padding:24px;border-radius:12px}h1{color:#155e75}</style><h1>AudioQA v0.1</h1><p>REAL MODEL RUN</p><p>Threshold-based diagnostics; candidate hum is not a confirmed hardware diagnosis. Originals preserved.</p><pre>{
+  &quot;status&quot;: &quot;completed&quot;,
+  &quot;simulated&quot;: false,
+  &quot;model_report&quot;: {
+    &quot;findings&quot;: [
+      {
+        &quot;file&quot;: &quot;input.wav&quot;,
+        &quot;issues&quot;: [
+          &quot;low_level&quot;
+        ],
+        &quot;explanation&quot;: &quot;RMS level is below the threshold of 0.01.&quot;
+      }
+    ],
+    &quot;summary&quot;: &quot;The recording has a low level issue due to its RMS level being below the specified threshold.&quot;
+  },
+  &quot;measured_findings&quot;: [
+    {
+      &quot;file&quot;: &quot;input.wav&quot;,
+      &quot;issues&quot;: [
+        &quot;unreadable&quot;
+      ],
+      &quot;explanation&quot;: &quot;Measured tool evidence; see trace.&quot;
+    }
+  ],
+  &quot;approvals&quot;: [],
+  &quot;elapsed_s&quot;: 14.53200000000652,
+  &quot;api_cost_usd&quot;: 0.0,
+  &quot;input_tokens&quot;: 2825,
+  &quot;output_tokens&quot;: 124
+}</pre></html>

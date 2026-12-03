@@ -1,0 +1,19 @@
+{
+  "status": "model_error",
+  "simulated": false,
+  "model_report": null,
+  "measured_findings": [
+    {
+      "file": "input.wav",
+      "issues": [],
+      "explanation": "Measured tool evidence; see trace."
+    }
+  ],
+  "approvals": [],
+  "elapsed_s": 9.280999999988126,
+  "api_cost_usd": 0.0,
+  "input_tokens": 749,
+  "output_tokens": 182,
+  "resumed": false,
+  "remembered_target_rate": null
+}

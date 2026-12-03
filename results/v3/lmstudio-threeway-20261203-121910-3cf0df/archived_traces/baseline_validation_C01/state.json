@@ -1,0 +1,81 @@
+{
+  "version": "0.3.0",
+  "status": "model_error",
+  "files": [
+    "input.wav"
+  ],
+  "target_rate": null,
+  "target_rate_source": null,
+  "remembered_target_rate": null,
+  "repair_requested": false,
+  "request": "Check this 4-second speech-like recording for quality issues, including hum.",
+  "history": [
+    {
+      "action": "inspect_audio",
+      "arguments": {
+        "file": "input.wav"
+      },
+      "result": {
+        "file": "input.wav",
+        "sample_rate": 16000,
+        "channels": 1,
+        "duration_s": 4.0,
+        "peak": 0.2823486328125,
+        "rms": 0.12240434510066862,
+        "rms_dbfs": -18.244063307248688,
+        "clipped_fraction": 0.0,
+        "silent_frame_fraction": 0.0,
+        "flags": [],
+        "thresholds": {
+          "silence_frame_fraction": 0.95,
+          "low_level_rms": 0.01,
+          "clipping_fraction": 0.005
+        },
+        "sha256": "26234857ecdb981cd3909361e7da946804034058fc7b92d3b57ed3ef37571c36",
+        "note": "Silence is frame-energy based, not speech detection; clipping cannot be faithfully undone. Issue labels must use these thresholds, not an alternate loudness interpretation."
+      }
+    },
+    {
+      "action": "analyze_spectrum",
+      "arguments": {
+        "file": "input.wav"
+      },
+      "result": {
+        "file": "input.wav",
+        "hum_candidates_hz": [],
+        "band_power_fractions": {
+          "50": 2.06108956723505e-07,
+          "60": 8.871134404849057e-08
+        },
+        "flags": [],
+        "note": "A strong 50/60 Hz component is a candidate, not proof of electrical interference."
+      }
+    },
+    {
+      "action": "invalid",
+      "arguments": {},
+      "error": "Final findings must cover each input exactly once"
+    }
+  ],
+  "approvals": [],
+  "steps": 4,
+  "model": "meta-llama-3.1-8b-instruct",
+  "simulated": false,
+  "transport": "mcp",
+  "policy": "baseline",
+  "input_tokens": 749,
+  "output_tokens": 182,
+  "api_cost_usd": 0.0,
+  "limits": {
+    "max_steps": 24,
+    "max_seconds": 180,
+    "max_tokens": 30000
+  },
+  "memory_rule": "preferred_target_rate across runs; advisory only; correct/delete via CLI or memory JSON",
+  "baseline": "Fixed inspect + spectrum per readable file, rule-based repair proposals, one model call for report",
+  "resumed": false,
+  "recoverable_ops": [],
+  "input_root": "C:\\Users\\14464\\Desktop\\AudioQA\\app\\evaluation\\results\\threeway-lmstudio-formal\\threeway-lmstudio-20261203-121910-3cf0df\\trials\\baseline\\C01\\0\\input",
+  "elapsed_s": 9.280999999988126,
+  "run_dir": "C:\\Users\\14464\\Desktop\\AudioQA\\app\\evaluation\\results\\threeway-lmstudio-formal\\threeway-lmstudio-20261203-121910-3cf0df\\trials\\baseline\\C01\\0\\output\\20261203T201910-3faa96a0"
+}

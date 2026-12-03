@@ -1,0 +1,20 @@
+{
+  "version": "0.1.0",
+  "status": "error",
+  "files": [],
+  "history": [],
+  "approvals": [],
+  "report": {
+    "findings": [],
+    "summary": "v1_missing_resume"
+  },
+  "elapsed_s": 0.0,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "api_cost_usd": 0.0,
+  "run_dir": "C:\\Users\\14464\\Desktop\\AudioQA\\app\\evaluation\\results\\threeway-lmstudio-formal\\threeway-lmstudio-20261203-121910-3cf0df\\trials\\v1_agent\\C18\\0\\output\\capability-gap",
+  "resumed": false,
+  "simulated": false,
+  "model": "v1-frozen",
+  "error": "v1_missing_resume"
+}
