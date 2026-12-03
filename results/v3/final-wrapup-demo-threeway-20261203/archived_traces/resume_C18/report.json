@@ -1,0 +1,42 @@
+{
+  "status": "completed",
+  "simulated": true,
+  "model_report": {
+    "findings": [
+      {
+        "file": "input.wav",
+        "issues": [
+          "sample_rate"
+        ],
+        "explanation": "Measured tool evidence; see trace."
+      }
+    ],
+    "summary": "Scripted offline demonstration; not real-model evidence. Original files were preserved."
+  },
+  "measured_findings": [
+    {
+      "file": "input.wav",
+      "issues": [
+        "sample_rate"
+      ],
+      "explanation": "Measured tool evidence; see trace."
+    }
+  ],
+  "approvals": [
+    {
+      "file": "input.wav",
+      "operation": "resample",
+      "value": 16000,
+      "source_sha256": "f75e8fa2ef07af2ad02a59c16d1e11eca373b57d6badd5924737034ad32bcea6",
+      "output": "repaired/input-resample-0.wav",
+      "warning": "Each repair is an independent alternative from the original, not a chained pipeline.",
+      "approved": true
+    }
+  ],
+  "elapsed_s": 1.930639215000042,
+  "api_cost_usd": 0.0,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "resumed": true,
+  "remembered_target_rate": null
+}

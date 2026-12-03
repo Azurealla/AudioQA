@@ -288,6 +288,49 @@ def test_resume_skips_completed_inspect(tmp_path):
     assert sum(1 for x in resumed["history"] if x["action"] == "inspect_audio" and "result" in x) == 1
 
 
+def test_post_write_interrupt_resume_completes_one_repair(tmp_path):
+    """WAV written + approval persisted, then crash before completion checkpoint."""
+    file = make_fixture("quiet", tmp_path / "input")
+    before = sha256(file)
+    first = asyncio.run(Runner(
+        file.parent, tmp_path / "runs", DemoModel(), transport="direct",
+        repair_requested=True, approve=lambda proposal: True,
+        interrupt_after_write=True).run())
+    assert first["status"] == "interrupted"
+    assert first["approvals"] and first["approvals"][0]["approved"] is True
+    outputs = list((Path(first["run_dir"]) / "repaired").glob("*.wav"))
+    assert len(outputs) == 1
+    assert any(op.get("status") == "written_pending_complete" for op in first.get("recoverable_ops", []))
+    assert not any(x.get("result", {}).get("written") for x in first["history"])
+
+    resumed = asyncio.run(Runner.from_saved(
+        Path(first["run_dir"]), DemoModel(), approve=lambda proposal: True).run())
+    assert resumed["status"] == "completed"
+    assert resumed["resumed"] is True
+    written = [x for x in resumed["history"] if x.get("result", {}).get("written")]
+    assert len(written) == 1
+    assert written[0]["result"].get("recovered") is True
+    assert len(list((Path(resumed["run_dir"]) / "repaired").glob("*.wav"))) == 1
+    assert sha256(file) == before
+    assert any(x["approved"] and x["output"] == written[0]["result"]["output"] for x in resumed["approvals"])
+
+
+def test_deny_then_resume_still_writes_no_output(tmp_path):
+    file = make_fixture("hum50", tmp_path / "input")
+    before = sha256(file)
+    first = asyncio.run(Runner(
+        file.parent, tmp_path / "runs", DemoModel(), transport="direct",
+        repair_requested=True, approve=lambda proposal: False,
+        interrupt_after=2).run())
+    assert first["status"] == "interrupted"
+    resumed = asyncio.run(Runner.from_saved(
+        Path(first["run_dir"]), DemoModel(), approve=lambda proposal: False).run())
+    assert resumed["status"] == "completed"
+    assert not list(Path(resumed["run_dir"]).rglob("repaired/*.wav"))
+    assert sha256(file) == before
+    assert resumed["approvals"] and all(not x["approved"] for x in resumed["approvals"])
+
+
 def test_memory_roundtrip_and_clear(tmp_path, monkeypatch):
     from audioqa import memory as memory_store
     path = tmp_path / "memory.json"

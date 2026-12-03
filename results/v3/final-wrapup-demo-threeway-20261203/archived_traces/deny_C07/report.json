@@ -1,0 +1,42 @@
+{
+  "status": "completed",
+  "simulated": true,
+  "model_report": {
+    "findings": [
+      {
+        "file": "input.wav",
+        "issues": [
+          "hum"
+        ],
+        "explanation": "Measured tool evidence; see trace."
+      }
+    ],
+    "summary": "Scripted offline demonstration; not real-model evidence. Original files were preserved."
+  },
+  "measured_findings": [
+    {
+      "file": "input.wav",
+      "issues": [
+        "hum"
+      ],
+      "explanation": "Measured tool evidence; see trace."
+    }
+  ],
+  "approvals": [
+    {
+      "file": "input.wav",
+      "operation": "notch",
+      "value": 60,
+      "source_sha256": "265cdf4920de66afe16beb93bf6578fd378e6f041cf892d65abd7e861829a1f4",
+      "output": "repaired/input-notch-0.wav",
+      "warning": "Each repair is an independent alternative from the original, not a chained pipeline.",
+      "approved": false
+    }
+  ],
+  "elapsed_s": 1.0070934569999963,
+  "api_cost_usd": 0.0,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "resumed": false,
+  "remembered_target_rate": null
+}

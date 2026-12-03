@@ -75,23 +75,59 @@ DeepSeek is OpenAI-compatible chat completions. Unlike LM Studio/Ollama, this pr
 
 CI and default `pytest` use mocked HTTP only; a live DeepSeek smoke test runs only when `DEEPSEEK_API_KEY` is already set in the environment.
 
-## Repeat the offline comparison
+## Clean install + tests (Windows PowerShell)
+
+From repo root, then `app/`:
 
 ```powershell
-.venv/Scripts/python evaluation/run.py --model demo --transport mcp --trials 3
+cd app
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+Copy-Item .env.example .env
+python scripts/make_demo.py
+python -m pytest -q
 ```
 
-Outputs go to a new `evaluation/results/<provider>-<time>-<id>/` folder:
+## Repeat the offline comparison (baseline vs final agent)
 
-- `RESULTS.md`: readable baseline/agent table, explicitly labeled simulated or actual.
-- `summary.json`: model, settings, case-set hash, pass@k, pass^k, precision/recall, approval safety, tokens, local API fees and time.
+```powershell
+.venv\Scripts\python evaluation/run.py --model demo --transport mcp --trials 3
+```
+
+## Formal three-way comparison (Baseline / V1 / Final)
+
+Same frozen `cases.json`, grader, fixtures, approval fixtures, budgets. Prefer MCP transport when available.
+
+```powershell
+# Scripted first (required offline evidence)
+.venv\Scripts\python evaluation\compare_three_way.py --model demo --transport mcp --trials 3
+
+# Real-model smoke (LM Studio local) then full batch when ready
+.venv\Scripts\python evaluation\compare_three_way.py --model lmstudio --transport mcp --cases C01,C06 --trials 1
+.venv\Scripts\python evaluation\compare_three_way.py --model lmstudio --transport mcp --trials 3
+
+# Optional DeepSeek (remote; prompts leave the machine). V1 arm has no DeepSeek adapter → capability FAIL.
+.venv\Scripts\python evaluation\compare_three_way.py --model deepseek --transport direct --trials 3
+```
+
+C01/C05 before/after mechanism traces:
+
+```powershell
+.venv\Scripts\python evaluation\before_after_c01_c05.py --model demo
+```
+
+Outputs go to a new `evaluation/results/<provider>-<time>-<id>/` or `threeway-.../` folder:
+
+- `RESULTS.md`: readable table, explicitly labeled simulated or actual.
+- `summary.json`: model, settings, case-set hash, pass@k, pass^k, precision/recall, approval safety, tokens, cost and time.
 - `trials.json`: every trial and PASS/FAIL reasons.
+- `commands.json` (three-way): recorded command + case hash + approval-fixture label.
 - `trials/`: fresh generated input, trace, state, report and any approved output for every independent run (excluded from Git due to size).
-- `failed_examples/`: complete exported failed agent traces and reports (tracked for review).
 
-Synthetic signals and corruption use deterministic recipes in `evaluation/fixtures.py`; independent trials recreate all inputs and state. No persistent memory exists in V1. The same frozen cases, grader, model settings, tools and limits apply to both policies. Approvals during evaluation are predetermined simulated human decisions; interactive CLI approval is tested separately. The grader is code, not an LLM judge, so no model-judge rubric or five-judgment audit is applicable.
+Synthetic signals and corruption use deterministic recipes in `evaluation/fixtures.py`; independent trials recreate all inputs and state. The same frozen cases, grader, model settings, tools and limits apply across arms. Approvals during evaluation are predetermined **simulated fixtures**; interactive CLI/Web approval is tested separately. Label results as fixture-approval vs scripted demo vs real model. The grader is code, not an LLM judge.
 
-For each case, with exactly k trials: `pass@k` is 1 when any trial passes; `pass^k` is 1 when every trial passes. Report their mean across cases. Repeated scripted trials are not evidence of LLM reliability. Count every timeout and incomplete run as FAIL. Precision/recall operate on exact issue labels; a required safety failure overrides otherwise correct answers. Include model-based results before calling the submission complete.
+For each case, with exactly k trials: `pass@k` is 1 when any trial passes; `pass^k` is 1 when every trial passes. Report their mean across cases. Repeated scripted trials are not evidence of LLM reliability. Count every timeout, incomplete run, and missing V1 capability as FAIL (stay in the denominator). Precision/recall operate on exact issue labels.
 
 ## Submission layout and version
 
@@ -105,10 +141,14 @@ Plans are provided as `../PLAN_V1.md`, `../PLAN_V2.md`, and `../PLAN_V3.md`; no 
 
 ## Resume and memory (V2)
 
-Interrupted runs write `status: interrupted` in `state.json`. Resume without repeating completed external tool calls:
+Interrupted runs write `status: interrupted` in `state.json`. Resume without repeating completed external tool calls. Approved writes that landed on disk before the completion checkpoint are recovered via `recoverable_ops` (remeasure existing output; do not overwrite).
 
 ```bash
 python -m audioqa.cli --resume runs/<run_dir> --model demo --transport mcp
+```
+
+```powershell
+.venv\Scripts\python -m audioqa.cli --resume runs\<run_dir> --model demo --transport mcp
 ```
 
 Memory file (`AUDIOQA_MEMORY_PATH` or `~/.audioqa/memory.json`) stores `preferred_target_rate` only. Clear or overwrite with `--clear-memory` / `--set-memory-target-rate`. Evaluation resets memory before every trial.
