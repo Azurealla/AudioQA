@@ -65,7 +65,7 @@ Optional Ollama adapter: set `AUDIOQA_MODEL`, `AUDIOQA_OLLAMA_URL`, and use `--m
 DeepSeek is OpenAI-compatible chat completions. Unlike LM Studio/Ollama, this provider is **not** localhost-only: request text, filenames, and tool JSON go to DeepSeek’s servers. Raw WAV samples are still not uploaded. Estimated token USD is written into traces (`api_cost_usd`).
 
 1. Create an API key at DeepSeek and put it in `.env` as `DEEPSEEK_API_KEY=...` (never commit `.env`).
-2. Set `AUDIOQA_MODEL=deepseek-chat` (or `deepseek-reasoner`) and optionally `DEEPSEEK_BASE_URL=https://api.deepseek.com`.
+2. Set `DEEPSEEK_MODEL=deepseek-flash` (or `deepseek-v4-pro`) and optionally `DEEPSEEK_BASE_URL=https://api.deepseek.com`. Keep `AUDIOQA_MODEL` for local LM Studio/Ollama — DeepSeek ignores non-`deepseek*` values there.
 3. Run:
 
 ```powershell

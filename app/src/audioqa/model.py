@@ -214,12 +214,32 @@ class LMStudioModel:
                           "sampling": {"temperature": 0, "seed": self.seed, "max_tokens": 1200}}
 
 
+def resolve_deepseek_model() -> str:
+    """Pick a DeepSeek API model id without stealing LM Studio/Ollama AUDIOQA_MODEL names.
+
+    Preference order:
+    1) DEEPSEEK_MODEL (explicit)
+    2) AUDIOQA_MODEL only when it already looks like a DeepSeek id
+    3) deepseek-flash (current DeepSeek API default)
+    """
+    explicit = os.getenv("DEEPSEEK_MODEL", "").strip()
+    if explicit:
+        return explicit
+    shared = os.getenv("AUDIOQA_MODEL", "").strip()
+    if shared.lower().startswith("deepseek"):
+        return shared
+    return "deepseek-flash"
+
+
 def estimate_deepseek_cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:
     """Rough USD estimate from env rates (per 1M tokens). Traced only; not a billing guarantee."""
-    # Defaults approximate published deepseek-chat list rates; override via .env if needed.
-    default_in, default_out = (0.28, 0.42)
-    if "reasoner" in model.lower():
-        default_in, default_out = (0.55, 2.19)
+    # Defaults approximate current deepseek-flash list mid rates; override via .env if needed.
+    name = model.lower()
+    default_in, default_out = (0.30, 1.20)
+    if "v4-pro" in name or "reasoner" in name:
+        default_in, default_out = (1.32, 3.96)
+    elif "chat" in name:
+        default_in, default_out = (0.28, 0.42)
     per_m_in = float(os.getenv("DEEPSEEK_INPUT_USD_PER_MTOK", str(default_in)))
     per_m_out = float(os.getenv("DEEPSEEK_OUTPUT_USD_PER_MTOK", str(default_out)))
     return round((input_tokens * per_m_in + output_tokens * per_m_out) / 1_000_000.0, 8)
@@ -233,7 +253,7 @@ class DeepSeekModel:
         self.api_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
         if not self.api_key:
             raise ValueError("Set DEEPSEEK_API_KEY in .env for --model deepseek")
-        self.model = os.getenv("AUDIOQA_MODEL", "deepseek-chat").strip() or "deepseek-chat"
+        self.model = resolve_deepseek_model()
         self.url = remote_api_url(os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com"))
         self.timeout = float(os.getenv("AUDIOQA_MODEL_TIMEOUT", "60"))
         self.seed = seed
@@ -253,8 +273,9 @@ class DeepSeekModel:
             )
         messages = [{"role": "system", "content": instruction},
                     {"role": "user", "content": json.dumps(context, ensure_ascii=False)}]
+        # Disable thinking mode so content is plain JSON (thinking is on by default for flash/pro).
         base = {"model": self.model, "temperature": 0, "max_tokens": 1200, "stream": False,
-                "messages": messages}
+                "messages": messages, "thinking": {"type": "disabled"}}
         # Prefer json_schema when the endpoint accepts it; fall back to json_object, then plain JSON.
         format_attempts: list[dict | None] = [
             {"type": "json_schema", "json_schema": {"name": "audioqa_action", "schema": schema}},
