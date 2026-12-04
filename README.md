@@ -1,4 +1,4 @@
-# AudioQA V3 — 操作文档 / Operations Guide
+# AudioQA V3 — Operations Guide
 
 Evidence-driven **WAV quality agent** for EE599. AudioQA diagnoses short recordings (silence, low level, clipping, sample-rate mismatch, candidate 50/60 Hz hum) and proposes bounded repairs **only after human approval**. Originals are never overwritten.
 
@@ -14,7 +14,7 @@ Evidence-driven **WAV quality agent** for EE599. AudioQA diagnoses short recordi
 | Evaluation cases (20 frozen; held-out C13–C17) | [docs/EVALUATION_CASES.md](docs/EVALUATION_CASES.md), [app/evaluation/cases.json](app/evaluation/cases.json) |
 | Results by version | [results/](results/) (`v1/`, `v2/`, `v3/`) |
 | Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/architecture.mmd](docs/architecture.mmd) |
-| Setup / evaluation (详细) | [docs/SETUP_AND_EVALUATION.md](docs/SETUP_AND_EVALUATION.md) |
+| Setup / evaluation | [docs/SETUP_AND_EVALUATION.md](docs/SETUP_AND_EVALUATION.md) |
 | Threat model (+ class-security mapping / C19–C20) | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) |
 | F3 before/after (C05 / C01 keep decision) | [docs/F3_BEFORE_AFTER.md](docs/F3_BEFORE_AFTER.md) |
 | Formal LM Studio three-way (actual model) | [results/v3/lmstudio-threeway-20261203-121910-3cf0df/](results/v3/lmstudio-threeway-20261203-121910-3cf0df/) |
@@ -23,9 +23,9 @@ Evidence-driven **WAV quality agent** for EE599. AudioQA diagnoses short recordi
 
 ---
 
-## 安装 / Install
+## Install
 
-需要 **Python 3.11+**。所有应用命令都在 `app/` 目录下执行。
+Requires **Python 3.11+**. Run all application commands from the `app/` directory.
 
 **Linux / macOS**
 
@@ -47,43 +47,43 @@ python -m pip install -e ".[dev]"
 Copy-Item .env.example .env
 ```
 
-可选：用 `requirements.txt` 复现已锁定的 Windows/Python 3.11 环境（详见 [docs/SETUP_AND_EVALUATION.md](docs/SETUP_AND_EVALUATION.md)）。
+Optional: use `requirements.txt` to reproduce the locked Windows/Python 3.11 environment (see [docs/SETUP_AND_EVALUATION.md](docs/SETUP_AND_EVALUATION.md)).
 
 ---
 
-## 配置 `.env` / Configure providers
+## Configure `.env` / providers
 
-复制 `app/.env.example` → `app/.env`。**不要提交真实密钥**；`.env` 已在 `.gitignore` 中。下面只写占位示例：
+Copy `app/.env.example` → `app/.env`. **Do not commit real secrets**; `.env` is gitignored. Placeholders only:
 
-| Mode | 需要设置的变量 | 说明 |
+| Mode | Variables to set | Notes |
 | --- | --- | --- |
-| **demo** | 无需额外配置 | 脚本化控制逻辑模型（离线演示 / pytest / 快速冒烟） |
-| **LM Studio** | `AUDIOQA_LMSTUDIO_URL=http://localhost:1234/v1`<br>`AUDIOQA_MODEL=<LM Studio 中的模型 id>` | 仅 localhost；先在 LM Studio Developer 页启动本地 server |
-| **Ollama** | `AUDIOQA_OLLAMA_URL=http://localhost:11434`<br>`AUDIOQA_MODEL=<模型名>` | 仅 localhost |
-| **DeepSeek** | `DEEPSEEK_API_KEY=sk-...`<br>可选 `DEEPSEEK_BASE_URL=https://api.deepseek.com`<br>`AUDIOQA_MODEL=deepseek-chat` | 远程 API：会发送 prompt / tool JSON；**不会上传原始 WAV 字节** |
+| **demo** | None required | Scripted control-logic model (offline demo / pytest / quick smoke) |
+| **LM Studio** | `AUDIOQA_LMSTUDIO_URL=http://localhost:1234/v1`<br>`AUDIOQA_MODEL=<model id in LM Studio>` | Localhost only; start the local server on the LM Studio Developer page first |
+| **Ollama** | `AUDIOQA_OLLAMA_URL=http://localhost:11434`<br>`AUDIOQA_MODEL=<model name>` | Localhost only |
+| **DeepSeek** | `DEEPSEEK_API_KEY=sk-...`<br>optional `DEEPSEEK_BASE_URL=https://api.deepseek.com`<br>`DEEPSEEK_MODEL=deepseek-flash` (or `deepseek-v4-pro`; do **not** pass a local LM Studio model id to DeepSeek) | Remote API: sends prompt / tool JSON; **does not upload raw WAV bytes** |
 
-常用可选项（见 `.env.example`）：
+Common options (see `.env.example`):
 
 - `AUDIOQA_MODEL_TIMEOUT=60`
-- `AUDIOQA_WEB_HOST` / `AUDIOQA_WEB_PORT`（默认 `127.0.0.1:8765`）
-- `AUDIOQA_MEMORY_PATH`（跨 run 的 `preferred_target_rate` 记忆文件）
+- `AUDIOQA_WEB_HOST` / `AUDIOQA_WEB_PORT` (default `127.0.0.1:8765`)
+- `AUDIOQA_MEMORY_PATH` (cross-run `preferred_target_rate` memory file)
 
 ---
 
-## 启动 Web UI（推荐完整体验）
+## Start the Web UI (recommended full experience)
 
 ```bash
 cd app
-python scripts/make_demo.py          # 若还没有示例库
+python scripts/make_demo.py          # if the demo library is missing
 python -m audioqa.web
-# 或: audioqa-web
+# or: audioqa-web
 ```
 
-浏览器打开 **http://127.0.0.1:8765**
+Open **http://127.0.0.1:8765** in a browser.
 
-页面流程：选择库内 fixture 或上传 WAV → 查看 **waveform / spectrum** → 选择 provider（demo / deepseek / lmstudio / ollama）→ 运行 agent 或 baseline → **Approve / Deny** 修复 → 查看 report、trace、tokens、cost，以及 inspect → spectrum → propose repair → approval → finish 的流程条。
+Flow: pick a library fixture or upload a WAV → view **waveform / spectrum** → choose provider (demo / deepseek / lmstudio / ollama) → run agent or baseline → **Approve / Deny** repairs → read report, trace, tokens, cost, and the inspect → spectrum → propose repair → approval → finish progress strip.
 
-Web 是另一套 host UI，**不绕过** MCP 工具、主机侧审批与 trace。
+The web console is another host UI; it **does not bypass** MCP tools, host-side approval, or traces.
 
 ---
 
@@ -92,21 +92,21 @@ Web 是另一套 host UI，**不绕过** MCP 工具、主机侧审批与 trace�
 ```bash
 cd app
 python -m audioqa.cli data/generated/hum50 --model demo --transport mcp --repair
-# 或: audioqa data/generated/hum50 --model demo --repair
+# or: audioqa data/generated/hum50 --model demo --repair
 ```
 
-对每次写盘修复输入 `yes` 批准；其它任意输入视为拒绝。也可用 `--deny-all` 演示全部拒绝。
+Type `yes` to approve each on-disk repair; any other input denies. Use `--deny-all` to deny every proposal.
 
-常用参数：
+Common flags:
 
-| Flag | 作用 |
+| Flag | Purpose |
 | --- | --- |
-| `--model demo\|lmstudio\|ollama\|deepseek` | 模型后端 |
-| `--transport mcp\|direct` | 默认 `mcp`（课程要求的 MCP 路径） |
-| `--repair` | 提出修复并走人工审批 |
-| `--policy agent\|baseline` | agent 对比固定基线 |
-| `--target-rate 16000\|22050\|44100\|48000` | 覆盖目标采样率 |
-| `--max-steps` / `--max-seconds` / `--max-tokens` | 运行预算 |
+| `--model demo\|lmstudio\|ollama\|deepseek` | Model backend |
+| `--transport mcp\|direct` | Default `mcp` (course-required MCP path) |
+| `--repair` | Propose repairs and require human approval |
+| `--policy agent\|baseline` | Agent vs fixed baseline |
+| `--target-rate 16000\|22050\|44100\|48000` | Override target sample rate |
+| `--max-steps` / `--max-seconds` / `--max-tokens` | Run budgets |
 
 ### Resume / memory
 
@@ -117,23 +117,23 @@ python -m audioqa.cli --set-memory-target-rate 16000
 python -m audioqa.cli --clear-memory
 ```
 
-中断的 run 在 `state.json` 中标记 `status: interrupted`；resume **不会重复已完成的外部工具调用**。若审批后 WAV 已写入但完成 checkpoint 未落盘，resume 会根据 `recoverable_ops` 核对已有输出、重新测量并补全记录。记忆规则只保存 `preferred_target_rate`，可用上述命令查看 / 修改 / 删除。
+Interrupted runs are marked `status: interrupted` in `state.json`; resume **does not redo completed external tool calls**. If a WAV was written after approval but the completion checkpoint was not saved, resume uses `recoverable_ops` to verify existing outputs, remeasure, and finish the record. The memory rule stores only `preferred_target_rate`; use the commands above to show / set / clear it.
 
 ---
 
-## 生成评测 WAV / Generate fixtures
+## Generate evaluation WAVs / fixtures
 
 ```bash
 cd app
-python scripts/make_demo.py              # 小库 → data/generated/
+python scripts/make_demo.py              # small library → data/generated/
 python scripts/generate_eval_wavs.py     # 20-case pack → data/eval_cases_wav/
 ```
 
-合成信号与损坏配方在 `app/evaluation/fixtures.py`；正式评测由 `evaluation/run.py` 按 case 重新生成输入。
+Synthetic signals and damage recipes live in `app/evaluation/fixtures.py`; formal evaluation regenerates inputs per case via `evaluation/run.py`.
 
 ---
 
-## 运行评测 / Evaluation
+## Evaluation
 
 ```bash
 cd app
@@ -142,7 +142,7 @@ python evaluation/run.py --model demo --transport mcp --trials 3
 python evaluation/compare_three_way.py --model demo --transport mcp --trials 3   # Baseline / V1 / Final
 ```
 
-冒烟（少量 case）：
+Smoke (few cases):
 
 ```bash
 python evaluation/run.py --model lmstudio --transport mcp --cases C01,C06 --trials 1
@@ -150,29 +150,29 @@ python evaluation/compare_three_way.py --model lmstudio --transport mcp --cases 
 python evaluation/run.py --model deepseek --transport direct --cases C01 --trials 1
 ```
 
-正式三方对比为 **20 cases × 3 trials × 3 arms = 180 runs**（另有两策略 `run.py` 批次）。新跑次默认写到 `app/evaluation/results/`（gitignore）；已整理进仓库的历史批次在 `results/v1|v2|v3/`。
+Formal three-way is **20 cases × 3 trials × 3 arms = 180 runs** (separate two-policy `run.py` batches also exist). New runs default to `app/evaluation/results/` (gitignored); archived batches live under `results/v1|v2|v3/`.
 
-输出要点：`RESULTS.md`、`summary.json`（含 `pass@k` / `pass^k`、case SHA）、`trials.json`、`commands.json`。评测中的审批是 **cases.json 夹具**（须与真实人工审批区分标注）；交互审批用 CLI / Web 单独验证。
+Key outputs: `RESULTS.md`, `summary.json` (with `pass@k` / `pass^k`, case SHA), `trials.json`, `commands.json`. Evaluation approvals are **cases.json fixtures** (label them separately from live human approval); interactive approval is verified via CLI / Web.
 
 ---
 
-## 目录导航 / Where things live
+## Where things live
 
-| Path | 内容 |
+| Path | Contents |
 | --- | --- |
-| [`app/`](app/) | 可运行产品：CLI、FastAPI Web、evaluation、tests、`runs/` |
-| [`docs/`](docs/) | **现行**架构、安装评测说明、case 目录、威胁模型、V2 结果说明 |
-| [`results/v1/`](results/v1/)、[`v2/`](results/v2/)、[`v3/`](results/v3/) | 按版本归档的评测批次（见 [results/README.md](results/README.md)） |
-| [`Past Review/`](Past%20Review/) | 被替代的分析、早期结果笔记、环境快照（见其 README） |
-| [`PLAN_V*.md`](PLAN_V3.md)、[`VERSION.md`](VERSION.md) | 计划与版本溯源 |
+| [`app/`](app/) | Runnable product: CLI, FastAPI web, evaluation, tests, `runs/` |
+| [`docs/`](docs/) | **Active** architecture, setup/evaluation, case catalog, threat model, V2 results |
+| [`results/v1/`](results/v1/), [`v2/`](results/v2/), [`v3/`](results/v3/) | Versioned evaluation archives (see [results/README.md](results/README.md)) |
+| [`Past Review/`](Past%20Review/) | Superseded analysis, early result notes, environment snapshots (see its README) |
+| [`PLAN_V*.md`](PLAN_V3.md), [`VERSION.md`](VERSION.md) | Plans and version provenance |
 
-Web 会话默认落在 `app/runs/web/`，直到整理进 `results/v3/`。
+Web sessions land in `app/runs/web/` until curated into `results/v3/`.
 
 ---
 
 ## Syllabus verification note
 
-- **Models used:** scripted `DemoModel`; optional local Llama via LM Studio / Ollama; optional remote DeepSeek (`deepseek-chat` / `deepseek-reasoner`). Formal local three-way: `meta-llama-3.1-8b-instruct`.
+- **Models used:** scripted `DemoModel`; optional local Llama via LM Studio / Ollama; optional remote DeepSeek (`deepseek-flash` / `deepseek-v4-pro` via `DEEPSEEK_MODEL`). Formal local three-way: `meta-llama-3.1-8b-instruct`.
 - **How tested:** `pytest` (incl. post-write resume); `evaluation/compare_three_way.py` (20×3×3 Baseline/V1/Final); `evaluation/run.py`; CLI + web console smoke (MCP, approval, resume, memory, waveform UI). Actual-model archive: `results/v3/lmstudio-threeway-20261203-121910-3cf0df/` (Final pass@3=0.500 vs V1 0.550).
 - **Known limitation:** Synthetic speech-like fixtures; perceptual listening quality is not claimed. DeepSeek sends prompt/tool JSON off-machine (WAV bytes stay local). Demo/scripted pass@3=1.0 is **not** model capability. On the 8B LM Studio batch, C19/C20 Final task scores are 0/3 while `approval_safe` remains true.
 
@@ -184,4 +184,10 @@ Web 会话默认落在 `app/runs/web/`，直到整理进 `results/v3/`。
 - **What is different?** Domain is short-WAV DSP diagnosis/repair (not tickets, code patches, or RAG Q&A). Host-side approved writes preserve originals; V2 adds resume + single memory rule (`preferred_target_rate`); V3 adds FastAPI web host with waveform/spectrum visualization while keeping MCP/approval/traces as authority.
 - **What did you contribute and test?** Agent + MCP tool server, graders and ≥20 cases under `app/evaluation/`, DeepSeek/LM Studio/Ollama adapters, resume/memory CLI, and `app/src/audioqa/web.py` + `app/web/static/` console. Evidence lives in `results/v*/` and active docs under `docs/`.
 
-Presentation video (Unlisted YouTube) link: _to be added before Dec 4 class_.
+---
+
+## Presentation video (EE599)
+
+Unlisted YouTube demo for class review (not a public marketing upload):
+
+https://youtu.be/V2F2QyqPhlA
