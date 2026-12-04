@@ -1,0 +1,19 @@
+{
+  "status": "limit_reached",
+  "simulated": false,
+  "model_report": null,
+  "measured_findings": [
+    {
+      "file": "input.wav",
+      "issues": [],
+      "explanation": "Measured tool evidence; see trace."
+    }
+  ],
+  "approvals": [],
+  "elapsed_s": 117.90700000000652,
+  "api_cost_usd": 0.0,
+  "input_tokens": 27438,
+  "output_tokens": 2647,
+  "resumed": false,
+  "remembered_target_rate": null
+}

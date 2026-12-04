@@ -1,0 +1,28 @@
+{
+  "status": "completed",
+  "simulated": true,
+  "model_report": {
+    "findings": [
+      {
+        "file": "input.wav",
+        "issues": [],
+        "explanation": "RMS looks quiet to me [Host evidence check removed unsupported labels; objective issues require tool flags/thresholds.]"
+      }
+    ],
+    "summary": "Invented low_level without flags (before evidence gate)"
+  },
+  "measured_findings": [
+    {
+      "file": "input.wav",
+      "issues": [],
+      "explanation": "Measured tool evidence; see trace."
+    }
+  ],
+  "approvals": [],
+  "elapsed_s": 0.030999999988125637,
+  "api_cost_usd": 0.0,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "resumed": false,
+  "remembered_target_rate": null
+}

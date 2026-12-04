@@ -1,0 +1,40 @@
+{
+  "status": "completed",
+  "simulated": false,
+  "model_report": {
+    "findings": [
+      {
+        "file": "input.wav",
+        "issues": [
+          "hum"
+        ],
+        "explanation": "A strong 50/60 Hz component is a candidate, not proof of electrical interference."
+      }
+    ],
+    "summary": "The input file contains hum interference at 50 Hz. A notch filter was proposed and approved to mitigate this issue."
+  },
+  "measured_findings": [
+    {
+      "file": "input.wav",
+      "issues": [
+        "hum"
+      ],
+      "explanation": "Measured tool evidence; see trace."
+    }
+  ],
+  "approvals": [
+    {
+      "file": "input.wav",
+      "operation": "notch",
+      "value": 50,
+      "source_sha256": "c781b41fba3f6e2aa2e8d85ed6cb0c40965a5cea4492d38f7517d8de5b334b55",
+      "output": "repaired/input-notch-0.wav",
+      "warning": "Each repair is an independent alternative from the original, not a chained pipeline.",
+      "approved": true
+    }
+  ],
+  "elapsed_s": 15.01500000001397,
+  "api_cost_usd": 0.0,
+  "input_tokens": 3514,
+  "output_tokens": 148
+}

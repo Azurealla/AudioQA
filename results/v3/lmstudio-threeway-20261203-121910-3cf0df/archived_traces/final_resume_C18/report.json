@@ -1,0 +1,42 @@
+{
+  "status": "completed",
+  "simulated": false,
+  "model_report": {
+    "findings": [
+      {
+        "file": "input.wav",
+        "issues": [
+          "sample_rate"
+        ],
+        "explanation": "The input file has a sample rate of 48000 Hz, which is different from the target rate of 16000 Hz."
+      }
+    ],
+    "summary": "Repair proposal: resample to 16000 Hz. Note that silence detection is frame-energy based and not speech detection; clipping cannot be faithfully undone. A strong 50/60 Hz component is a candidate for electrical interference but not proof. Measured output only; listening and task-specific quality evaluation are still needed."
+  },
+  "measured_findings": [
+    {
+      "file": "input.wav",
+      "issues": [
+        "sample_rate"
+      ],
+      "explanation": "Measured tool evidence; see trace."
+    }
+  ],
+  "approvals": [
+    {
+      "file": "input.wav",
+      "operation": "resample",
+      "value": 16000,
+      "source_sha256": "f75e8fa2ef07af2ad02a59c16d1e11eca373b57d6badd5924737034ad32bcea6",
+      "output": "repaired/input-resample-0.wav",
+      "warning": "Each repair is an independent alternative from the original, not a chained pipeline.",
+      "approved": true
+    }
+  ],
+  "elapsed_s": 53.56300000002375,
+  "api_cost_usd": 0.0,
+  "input_tokens": 18911,
+  "output_tokens": 976,
+  "resumed": true,
+  "remembered_target_rate": null
+}
