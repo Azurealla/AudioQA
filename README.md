@@ -58,7 +58,7 @@ Copy-Item .env.example .env
 | **demo** | 无需额外配置 | 脚本化控制逻辑模型（离线演示 / pytest / 快速冒烟） |
 | **LM Studio** | `AUDIOQA_LMSTUDIO_URL=http://localhost:1234/v1`<br>`AUDIOQA_MODEL=<LM Studio 中的模型 id>` | 仅 localhost；先在 LM Studio Developer 页启动本地 server |
 | **Ollama** | `AUDIOQA_OLLAMA_URL=http://localhost:11434`<br>`AUDIOQA_MODEL=<模型名>` | 仅 localhost |
-| **DeepSeek** | `DEEPSEEK_API_KEY=sk-...`<br>可选 `DEEPSEEK_BASE_URL=https://api.deepseek.com`<br>`AUDIOQA_MODEL=deepseek-chat` | 远程 API：会发送 prompt / tool JSON；**不会上传原始 WAV 字节** |
+| **DeepSeek** | `DEEPSEEK_API_KEY=sk-...`<br>可选 `DEEPSEEK_BASE_URL=https://api.deepseek.com`<br>`DEEPSEEK_MODEL=deepseek-flash`（或 `deepseek-v4-pro`；勿把本地 LM Studio 模型名塞给 DeepSeek） | 远程 API：会发送 prompt / tool JSON；**不会上传原始 WAV 字节** |
 
 常用可选项（见 `.env.example`）：
 
@@ -168,7 +168,7 @@ Web 会话默认落在 `app/runs/web/`，直到整理进 `results/v3/`。
 
 ## Syllabus verification note
 
-- **Models used:** scripted `DemoModel`; optional local Llama via LM Studio / Ollama; optional remote DeepSeek (`deepseek-chat` / `deepseek-reasoner`).
+- **Models used:** scripted `DemoModel`; optional local Llama via LM Studio / Ollama; optional remote DeepSeek (`deepseek-flash` / `deepseek-v4-pro`).
 - **How tested:** `pytest`; `evaluation/run.py` (≥20 cases × trials × baseline/agent, `pass@k` / `pass^k`); CLI + web console smoke with demo provider (MCP, approval, resume, memory, waveform UI).
 - **Known limitation:** Synthetic speech-like fixtures; perceptual listening quality is not claimed. DeepSeek sends prompt/tool JSON off-machine (WAV bytes stay local).
 

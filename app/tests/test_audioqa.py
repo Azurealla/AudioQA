@@ -126,9 +126,23 @@ def test_lmstudio_response_and_usage(monkeypatch):
     assert usage["input_tokens"] == 90 and usage["output_tokens"] == 12
 
 
+def test_resolve_deepseek_model_ignores_local_audioqa_model(monkeypatch):
+    from audioqa.model import resolve_deepseek_model
+
+    monkeypatch.delenv("DEEPSEEK_MODEL", raising=False)
+    monkeypatch.setenv("AUDIOQA_MODEL", "meta-llama-3.1-8b-instruct")
+    assert resolve_deepseek_model() == "deepseek-flash"
+    monkeypatch.setenv("DEEPSEEK_MODEL", "deepseek-v4-pro")
+    assert resolve_deepseek_model() == "deepseek-v4-pro"
+    monkeypatch.delenv("DEEPSEEK_MODEL", raising=False)
+    monkeypatch.setenv("AUDIOQA_MODEL", "deepseek-flash")
+    assert resolve_deepseek_model() == "deepseek-flash"
+
+
 def test_deepseek_mocked_http_json_schema_then_cost(monkeypatch):
     monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test-not-real")
-    monkeypatch.setenv("AUDIOQA_MODEL", "deepseek-chat")
+    monkeypatch.delenv("DEEPSEEK_MODEL", raising=False)
+    monkeypatch.setenv("AUDIOQA_MODEL", "meta-llama-3.1-8b-instruct")
     monkeypatch.setenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
     monkeypatch.setenv("DEEPSEEK_INPUT_USD_PER_MTOK", "1.0")
     monkeypatch.setenv("DEEPSEEK_OUTPUT_USD_PER_MTOK", "2.0")
@@ -136,9 +150,11 @@ def test_deepseek_mocked_http_json_schema_then_cost(monkeypatch):
     def fake(url, payload, timeout, *, headers=None):
         assert url == "https://api.deepseek.com/chat/completions"
         assert headers and headers.get("Authorization") == "Bearer sk-test-not-real"
+        assert payload["model"] == "deepseek-flash"
+        assert payload.get("thinking") == {"type": "disabled"}
         assert payload["response_format"]["type"] == "json_schema"
         return {
-            "model": "deepseek-chat",
+            "model": "deepseek-flash",
             "choices": [{
                 "message": {"content": json.dumps({"action": "inspect_audio", "arguments": {"file": "input.wav"}})},
                 "finish_reason": "stop",
@@ -161,19 +177,20 @@ def test_deepseek_falls_back_to_json_object(monkeypatch):
     import urllib.error
 
     monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test-not-real")
-    monkeypatch.setenv("AUDIOQA_MODEL", "deepseek-chat")
+    monkeypatch.setenv("DEEPSEEK_MODEL", "deepseek-flash")
     attempts = []
 
     def fake(url, payload, timeout, *, headers=None):
         fmt = (payload.get("response_format") or {}).get("type")
         attempts.append(fmt)
+        assert payload["model"] == "deepseek-flash"
         if fmt == "json_schema":
             raise urllib.error.HTTPError(
                 url, 400, "Bad Request", hdrs=None, fp=io.BytesIO(b'{"error":"unsupported json_schema"}')
             )
         assert fmt == "json_object"
         return {
-            "model": "deepseek-chat",
+            "model": "deepseek-flash",
             "choices": [{
                 "message": {"content": json.dumps({"action": "finish", "arguments": {"findings": [], "summary": "ok"}})},
                 "finish_reason": "stop",
