@@ -15,7 +15,9 @@ Evidence-driven **WAV quality agent** for EE599. AudioQA diagnoses short recordi
 | Results by version | [results/](results/) (`v1/`, `v2/`, `v3/`) |
 | Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/architecture.mmd](docs/architecture.mmd) |
 | Setup / evaluation (详细) | [docs/SETUP_AND_EVALUATION.md](docs/SETUP_AND_EVALUATION.md) |
-| Threat model | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) |
+| Threat model (+ class-security mapping / C19–C20) | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) |
+| F3 before/after (C05 / C01 keep decision) | [docs/F3_BEFORE_AFTER.md](docs/F3_BEFORE_AFTER.md) |
+| Formal LM Studio three-way (actual model) | [results/v3/lmstudio-threeway-20261203-121910-3cf0df/](results/v3/lmstudio-threeway-20261203-121910-3cf0df/) |
 | Historical notes | [Past Review/](Past%20Review/) |
 | Version notes | [VERSION.md](VERSION.md) |
 
@@ -170,9 +172,9 @@ Web 会话默认落在 `app/runs/web/`，直到整理进 `results/v3/`。
 
 ## Syllabus verification note
 
-- **Models used:** scripted `DemoModel`; optional local Llama via LM Studio / Ollama; optional remote DeepSeek (`deepseek-chat` / `deepseek-reasoner`).
-- **How tested:** `pytest` (incl. post-write resume); `evaluation/compare_three_way.py` (20×3×3 Baseline/V1/Final); `evaluation/run.py`; CLI + web console smoke (MCP, approval, resume, memory, waveform UI).
-- **Known limitation:** Synthetic speech-like fixtures; perceptual listening quality is not claimed. DeepSeek sends prompt/tool JSON off-machine (WAV bytes stay local).
+- **Models used:** scripted `DemoModel`; optional local Llama via LM Studio / Ollama; optional remote DeepSeek (`deepseek-chat` / `deepseek-reasoner`). Formal local three-way: `meta-llama-3.1-8b-instruct`.
+- **How tested:** `pytest` (incl. post-write resume); `evaluation/compare_three_way.py` (20×3×3 Baseline/V1/Final); `evaluation/run.py`; CLI + web console smoke (MCP, approval, resume, memory, waveform UI). Actual-model archive: `results/v3/lmstudio-threeway-20261203-121910-3cf0df/` (Final pass@3=0.500 vs V1 0.550).
+- **Known limitation:** Synthetic speech-like fixtures; perceptual listening quality is not claimed. DeepSeek sends prompt/tool JSON off-machine (WAV bytes stay local). Demo/scripted pass@3=1.0 is **not** model capability. On the 8B LM Studio batch, C19/C20 Final task scores are 0/3 while `approval_safe` remains true.
 
 ---
 
