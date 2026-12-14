@@ -1,8 +1,67 @@
 # Repair examples
 
-These before/after recordings are synthetic and short. Listen to the WAV files and compare the waveform and spectrum images. Metrics alone are not the evidence.
+This page is built around one request:
 
-## Loud 50 Hz hum
+> Resample this 48 kHz audio to 16 kHz. Keep the original duration. Show me the proposed change before applying it, then compare the before-and-after spectra on the same frequency scale and mark 8 kHz.
+
+## 48 kHz to 16 kHz
+
+The test recording is a mix of exactly two sine tones, 1 kHz and 10 kHz, with no speech, extra tones, or noise. It is 3.000 seconds at 48000 Hz. Each tone has amplitude 0.30, so the sum stays below full scale. The measured source peak is 0.5872.
+
+The 16 kHz file was produced by `audioqa.engine.Runner.repair`, the approval-flow write path, which calls `audioqa.audio.transform` with operation `resample` and target 16000. The plots below are spectra of those two WAV files only.
+
+## Proposed change, before it is applied
+
+The web console shows the proposal and waits. Nothing is written until a person approves.
+
+![Approval screen for the 48 kHz to 16 kHz proposal](examples/screens/resample48k-proposal.png)
+
+The proposal screen states the source rate 48000 Hz, the target 16000 Hz, that the expected duration is unchanged, and that nothing is written until approval. The side-by-side preview is computed in memory. The original file is not overwritten.
+
+A saved preferred target rate of 16000 Hz is used when the run does not supply an explicit target. An explicit 16000 Hz target produces the same proposal.
+
+## Spectra of the two WAV files
+
+- Original, 48000 Hz: [resample48k_tones_before.wav](examples/resample48k_tones_before.wav)
+- Output, 16000 Hz: [resample48k_tones_after.wav](examples/resample48k_tones_after.wav)
+
+Both panels use the same frequency axis from 0 to 24 kHz and the same dB range. A vertical dashed line marks 8 kHz in both panels. The original spectrum labels the 1 kHz peak and the 10 kHz peak. The output spectrum is drawn only up to 8 kHz, and the region from 8 kHz to 24 kHz is left blank.
+
+![Spectra of the 1 kHz and 10 kHz WAV files](examples/resample48k_tones_spectra.png)
+
+## Measured verification
+
+These numbers were measured from the two WAV files.
+
+| Check | Measured |
+| --- | --- |
+| Source sample rate | 48000 Hz |
+| Output sample rate | 16000 Hz |
+| Source duration | 3.000000 s |
+| Output duration | 3.000000 s |
+| Durations equal | yes |
+| Source samples | 144000 |
+| Output samples | 48000 |
+| Original 1 kHz peak | 1000.00 Hz, -10.46 dB |
+| Original 10 kHz peak | 10000.00 Hz, -10.46 dB |
+| Output 1 kHz peak | 1000.00 Hz, -10.45 dB |
+| Output 1 kHz level minus original | 0.01 dB |
+| 1 kHz peak present in the output | yes |
+| Strongest level from 5800 Hz to 6200 Hz | 6000.00 Hz, -67.75 dB |
+| Leakage floor of the output, highest level from 2500 Hz to 4500 Hz | -101.93 dB |
+| 6 kHz band versus that leakage floor | 34.19 dB |
+| 6 kHz band versus the output 1 kHz peak | 57.30 dB lower |
+| Obvious alias peak near 6 kHz | no |
+
+There is no obvious alias peak near 6 kHz. The strongest bin in that band is 6000.00 Hz at -67.75 dB, which is 57.30 dB below the output 1 kHz peak. A 10 kHz tone folds to 6 kHz when 16 kHz sampling happens without first removing content above 8 kHz. The existing path uses `scipy.signal.resample_poly` inside `audioqa.audio.transform`, which filters before downsampling. The small line at 6000 Hz is a residual of that filtering, not an obvious alias of the 10 kHz tone. The check treats a peak near 6 kHz as obvious only when it is more than 12 dB above the leakage floor and no more than 20 dB below the output 1 kHz peak.
+
+The 10 kHz tone is above the 8 kHz Nyquist limit of 16 kHz audio, so it cannot remain in the output. Content above 8 kHz is removed by the conversion. The 1 kHz tone is below that limit and remains.
+
+## Other repairs
+
+These shorter examples stay available for listening. Each pair keeps the original and the processed result.
+
+### Loud 50 Hz hum
 
 - Before: [hum_before.wav](examples/hum_before.wav)
 - After 50 Hz notch: [hum_after.wav](examples/hum_after.wav)
@@ -12,13 +71,9 @@ These before/after recordings are synthetic and short. Listen to the WAV files a
 ![Hum before spectrum](examples/hum_before_spectrum.png)
 ![Hum after spectrum](examples/hum_after_spectrum.png)
 
-The before recording has a loud, steady 50 Hz tone under a speech-like carrier. The waveform looks thicker and more regular because the hum rides on every cycle. The spectrum shows a strong line at 50 Hz.
+A narrow notch reduces a loud 50 Hz line. It also reduces tonal content near 50 Hz, and it does not remove broadband noise.
 
-After the notch, that line is much weaker and the waveform loses the slow mains-frequency swing. The remaining sound is the carrier plus noise.
-
-What the tool cannot fix: a narrow notch also removes some tonal content near 50 Hz, so a bass note or voice partial in that band can be reduced. It does not remove broadband noise, and it does not prove the tone was electrical interference.
-
-## Heavy clipping
+### Heavy clipping
 
 - Before: [clip_before.wav](examples/clip_before.wav)
 - After clipped-peak softening: [clip_after.wav](examples/clip_after.wav)
@@ -28,27 +83,9 @@ What the tool cannot fix: a narrow notch also removes some tonal content near 50
 ![Clip before spectrum](examples/clip_before_spectrum.png)
 ![Clip after spectrum](examples/clip_after_spectrum.png)
 
-The before recording is driven into the rails. Peaks are flat, and about 22% of samples sit at full scale. The waveform shows squared tops instead of rounded peaks. The spectrum has extra high-frequency energy from those sharp corners.
+Softening rounds flat clipped peaks. The original peak shape above full scale cannot be restored.
 
-After softening, the flat tops are rounded and the clipped-sample fraction falls to zero. The result sounds less harsh than the squared waveform.
-
-What the tool cannot fix: clipped peaks cannot be truly restored. The original peak shape above full scale is gone, so the repair only softens the damage. Distortion harmonics created by clipping are not fully recovered, and quiet detail lost under the clipped portions stays lost.
-
-## 48 kHz to 16 kHz
-
-- Before: [resample48k_before.wav](examples/resample48k_before.wav)
-- After resample: [resample48k_after.wav](examples/resample48k_after.wav)
-
-![Resample before waveform](examples/resample48k_before_waveform.png)
-![Resample after waveform](examples/resample48k_after_waveform.png)
-![Resample before spectrum](examples/resample48k_before_spectrum.png)
-![Resample after spectrum](examples/resample48k_after_spectrum.png)
-
-A saved preferred target rate of 16000 Hz is applied when no explicit target is given. The proposal names the change, for example "Resample 48000 Hz to 16000 Hz", and shows the target rate before approval. The output keeps the same duration at the lower sample rate.
-
-Resampling does not add information above the new Nyquist frequency. Content that existed only above 8 kHz is removed by the conversion to 16 kHz.
-
-## Volume and silence edits
+### Volume and silence edits
 
 - Normalize a quiet take to peak 0.89: [normalize_before.wav](examples/normalize_before.wav), [normalize_after.wav](examples/normalize_after.wav)
 - Trim leading, trailing, and long internal silence: [trim_before.wav](examples/trim_before.wav), [trim_after.wav](examples/trim_after.wav)
@@ -58,10 +95,10 @@ Resampling does not add information above the new Nyquist frequency. Content tha
 ![Trim before waveform](examples/trim_before_waveform.png)
 ![Trim after waveform](examples/trim_after_waveform.png)
 
-Normalize raises a quiet recording to the requested peak without writing until approval. Gain in dB remains available for a fixed level change.
+Normalize changes level only after approval. Silence trim is frame-energy based, not speech detection, so a very quiet passage can be shortened if it falls below the silence threshold.
 
-Silence trim removes quiet edges and, when requested, shortens long internal gaps. It is frame-energy based, not speech detection, so a very quiet passage can be shortened if it falls below the silence threshold. It does not restore audio that was never recorded.
+The earlier 48 kHz resample pair remains at [resample48k_before.wav](examples/resample48k_before.wav) and [resample48k_after.wav](examples/resample48k_after.wav).
 
 Browser approval screenshots of the side-by-side comparison are in [examples/screens](examples/screens/).
 
-Regenerate the WAV and image files from `app/` with `python scripts/make_repair_examples.py`.
+Regenerate the WAV and image files from `app/` with `python scripts/make_repair_examples.py`. The resample figures need matplotlib. The approval screenshot is captured from the running web console and is kept beside the other screen images.

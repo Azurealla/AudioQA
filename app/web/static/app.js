@@ -136,6 +136,22 @@
     if (pending.source_sample_rate) rateBits.push(`original ${pending.source_sample_rate} Hz`);
     if (pending.output_sample_rate) rateBits.push(`preview ${pending.output_sample_rate} Hz`);
     $("targetLabel").textContent = rateBits.join(" · ");
+    const facts = [];
+    if (pending.source_sample_rate) facts.push(`Source rate ${pending.source_sample_rate} Hz`);
+    if (pending.target_rate) facts.push(`Target ${pending.target_rate} Hz`);
+    if (pending.source_duration_s != null && pending.output_duration_s != null) {
+      const same = pending.expected_duration_unchanged === true
+        || Math.abs(pending.source_duration_s - pending.output_duration_s) < 1e-6;
+      facts.push(
+        same
+          ? `expected duration unchanged (${Number(pending.source_duration_s).toFixed(3)} s → ${Number(pending.output_duration_s).toFixed(3)} s)`
+          : `expected duration ${Number(pending.source_duration_s).toFixed(3)} s → ${Number(pending.output_duration_s).toFixed(3)} s`
+      );
+    }
+    if (pending.writes_only_after_approval || pending.written === false) {
+      facts.push("Nothing is written until approval");
+    }
+    $("proposalFacts").textContent = facts.join(". ") + (facts.length ? "." : "");
     const file = pending.source_file || pending.file;
     const src = source || state.source;
     if (!file || !src) return;
