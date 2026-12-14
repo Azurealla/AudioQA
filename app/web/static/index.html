@@ -110,6 +110,7 @@
                 </select>
               </div>
             </div>
+            <p class="memory-note" id="memoryNote">Remembered target rate: none</p>
             <div class="field">
               <label for="requestText">Request</label>
               <textarea id="requestText">Check all files, including possible 50/60 Hz hum</textarea>
@@ -122,17 +123,78 @@
               <button class="btn btn-primary" id="runBtn" type="button">Run agent</button>
               <button class="btn btn-secondary" id="refreshLibBtn" type="button">Refresh library</button>
             </div>
+            <div class="edit-row">
+              <div class="field">
+                <label for="normalizePeak">Normalize peak</label>
+                <input id="normalizePeak" type="number" min="0.1" max="0.95" step="0.01" value="0.89" />
+              </div>
+              <div class="field">
+                <label for="gainDb">Gain (dB)</label>
+                <input id="gainDb" type="number" min="-12" max="12" step="0.5" value="6" />
+              </div>
+            </div>
+            <label style="display:flex;gap:0.5rem;align-items:center;font-size:0.92rem;color:var(--ink-soft);margin-top:0.5rem">
+              <input id="trimInternal" type="checkbox" />
+              Also trim long internal silences
+            </label>
+            <div class="actions">
+              <button class="btn btn-secondary" id="normalizeBtn" type="button">Propose normalize</button>
+              <button class="btn btn-secondary" id="gainBtn" type="button">Propose gain</button>
+              <button class="btn btn-secondary" id="trimBtn" type="button">Propose silence trim</button>
+              <button class="btn btn-secondary" id="declipBtn" type="button">Propose declip</button>
+            </div>
           </div>
 
           <div class="approval" id="approvalBox">
             <h3>Human approval required</h3>
             <p style="margin:0;color:var(--ink-soft);font-size:0.9rem">
-              Originals stay untouched. Approve only if you want this processed WAV written under the run folder.
+              Originals stay untouched. Listen to both versions, then approve only if you want this processed WAV written.
             </p>
+            <p class="change-label" id="changeLabel">Proposed change</p>
+            <p class="target-label" id="targetLabel"></p>
+            <div class="compare" id="compareBox">
+              <div class="compare-col">
+                <h4>Original</h4>
+                <audio id="originalPlayer" controls></audio>
+                <canvas id="originalWave"></canvas>
+                <canvas id="originalSpec"></canvas>
+                <p class="hint" id="originalMeta"></p>
+              </div>
+              <div class="compare-mid">
+                <span id="changeBetween">Change</span>
+              </div>
+              <div class="compare-col">
+                <h4>Repaired preview</h4>
+                <audio id="repairedPlayer" controls></audio>
+                <canvas id="repairedWave"></canvas>
+                <canvas id="repairedSpec"></canvas>
+                <p class="hint" id="repairedMeta"></p>
+              </div>
+            </div>
+            <p class="change-label under" id="changeUnder"></p>
             <pre id="approvalJson"></pre>
             <div class="actions">
               <button class="btn btn-approve" id="approveBtn" type="button">Approve write</button>
               <button class="btn btn-deny" id="denyBtn" type="button">Deny</button>
+            </div>
+          </div>
+          <div class="approval" id="resultCompare" hidden>
+            <h3>Approved result</h3>
+            <p class="change-label" id="resultChange"></p>
+            <div class="compare">
+              <div class="compare-col">
+                <h4>Original</h4>
+                <audio id="resultOriginalPlayer" controls></audio>
+                <canvas id="resultOriginalWave"></canvas>
+                <canvas id="resultOriginalSpec"></canvas>
+              </div>
+              <div class="compare-mid"><span id="resultBetween">Change</span></div>
+              <div class="compare-col">
+                <h4>Repaired</h4>
+                <audio id="resultRepairedPlayer" controls></audio>
+                <canvas id="resultRepairedWave"></canvas>
+                <canvas id="resultRepairedSpec"></canvas>
+              </div>
             </div>
           </div>
         </div>

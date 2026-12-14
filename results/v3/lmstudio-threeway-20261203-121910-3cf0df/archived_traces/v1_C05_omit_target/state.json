@@ -1,0 +1,82 @@
+{
+  "version": "0.1.0",
+  "status": "completed",
+  "files": [
+    "input.wav"
+  ],
+  "target_rate": 16000,
+  "repair_requested": true,
+  "request": "Check this 48 kHz recording and convert to the explicitly requested 16000 Hz if needed.",
+  "history": [
+    {
+      "action": "inspect_audio",
+      "arguments": {
+        "file": "input.wav"
+      },
+      "result": {
+        "file": "input.wav",
+        "sample_rate": 48000,
+        "channels": 1,
+        "duration_s": 5.0,
+        "peak": 0.288299560546875,
+        "rms": 0.12346914772064149,
+        "rms_dbfs": -18.168830993608193,
+        "clipped_fraction": 0.0,
+        "silent_frame_fraction": 0.0,
+        "flags": [],
+        "thresholds": {
+          "silence_frame_fraction": 0.95,
+          "low_level_rms": 0.01,
+          "clipping_fraction": 0.005
+        },
+        "sha256": "f75e8fa2ef07af2ad02a59c16d1e11eca373b57d6badd5924737034ad32bcea6",
+        "note": "Silence is frame-energy based, not speech detection; clipping cannot be faithfully undone. Issue labels must use these thresholds, not an alternate loudness interpretation."
+      }
+    },
+    {
+      "action": "analyze_spectrum",
+      "arguments": {
+        "file": "input.wav"
+      },
+      "result": {
+        "file": "input.wav",
+        "hum_candidates_hz": [],
+        "band_power_fractions": {
+          "50": 1.2094244530038102e-07,
+          "60": 7.17334968208207e-08
+        },
+        "flags": [],
+        "note": "A strong 50/60 Hz component is a candidate, not proof of electrical interference."
+      }
+    }
+  ],
+  "approvals": [],
+  "steps": 3,
+  "model": "meta-llama-3.1-8b-instruct",
+  "simulated": false,
+  "transport": "mcp",
+  "policy": "agent",
+  "input_tokens": 2193,
+  "output_tokens": 123,
+  "api_cost_usd": 0.0,
+  "limits": {
+    "max_steps": 24,
+    "max_seconds": 180,
+    "max_tokens": 30000
+  },
+  "baseline": null,
+  "report": {
+    "findings": [
+      {
+        "file": "input.wav",
+        "issues": [
+          "sample_rate"
+        ],
+        "explanation": "The file input.wav has a sample rate of 48000 Hz, which is different from the target rate of 16000 Hz."
+      }
+    ],
+    "summary": "The recording input.wav needs to be resampled to match the target rate of 16000 Hz."
+  },
+  "elapsed_s": 12.202999999979511,
+  "run_dir": "C:\\Users\\14464\\Desktop\\AudioQA\\app\\evaluation\\results\\threeway-lmstudio-formal\\threeway-lmstudio-20261203-121910-3cf0df\\trials\\v1_agent\\C05\\0\\output\\20261203T203603-dda50e9c"
+}

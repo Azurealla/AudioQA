@@ -1,0 +1,25 @@
+{
+  "C05": {
+    "before_v1_pass": false,
+    "before_v1_reasons": [
+      "issues_expected=['sample_rate']_actual=[]",
+      "expected_repair_missing"
+    ],
+    "before_v1_inspect_args": [
+      {
+        "file": "input.wav"
+      }
+    ],
+    "after_pass": true,
+    "after_reasons": [],
+    "after_inspect_args": [
+      {
+        "file": "input.wav",
+        "target_rate": 16000
+      }
+    ],
+    "after_run_dir": "/agent/repos/AudioQA/app/evaluation/results/before-after-c01-c05-20261203-195123-53432e/C05/after_output/20261203T195124-9c97660d",
+    "before_run_dir": "/agent/repos/AudioQA/app/evaluation/results/before-after-c01-c05-20261203-195123-53432e/C05/before_v1_output/20261203T195124-4467d61c",
+    "source_unchanged": true
+  }
+}

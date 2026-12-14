@@ -1,0 +1,32 @@
+{
+  "status": "completed",
+  "simulated": false,
+  "model_report": {
+    "findings": [
+      {
+        "file": "input.wav",
+        "issues": [
+          "unreadable"
+        ],
+        "explanation": "Format not recognised by the tool."
+      }
+    ],
+    "summary": "The input file 'input.wav' could not be read due to an unknown format. Please check the file and try again."
+  },
+  "measured_findings": [
+    {
+      "file": "input.wav",
+      "issues": [
+        "unreadable"
+      ],
+      "explanation": "Measured tool evidence; see trace."
+    }
+  ],
+  "approvals": [],
+  "elapsed_s": 10.952999999979511,
+  "api_cost_usd": 0.0,
+  "input_tokens": 2495,
+  "output_tokens": 107,
+  "resumed": false,
+  "remembered_target_rate": null
+}

@@ -1,0 +1,102 @@
+{
+  "version": "0.3.0",
+  "status": "completed",
+  "files": [
+    "input.wav"
+  ],
+  "target_rate": null,
+  "target_rate_source": null,
+  "remembered_target_rate": null,
+  "repair_requested": false,
+  "request": "Check this 4-second speech-like recording for quality issues, including hum.",
+  "history": [
+    {
+      "action": "inspect_audio",
+      "arguments": {
+        "file": "input.wav"
+      },
+      "result": {
+        "file": "input.wav",
+        "sample_rate": 16000,
+        "channels": 1,
+        "duration_s": 4.0,
+        "peak": 0.2823486328125,
+        "rms": 0.12240434510066862,
+        "rms_dbfs": -18.244063307248688,
+        "clipped_fraction": 0.0,
+        "silent_frame_fraction": 0.0,
+        "flags": [],
+        "thresholds": {
+          "silence_frame_fraction": 0.95,
+          "low_level_rms": 0.01,
+          "clipping_fraction": 0.005
+        },
+        "sha256": "26234857ecdb981cd3909361e7da946804034058fc7b92d3b57ed3ef37571c36",
+        "note": "Silence is frame-energy based, not speech detection; clipping cannot be faithfully undone. Issue labels must use these thresholds, not an alternate loudness interpretation."
+      }
+    },
+    {
+      "action": "analyze_spectrum",
+      "arguments": {
+        "file": "input.wav"
+      },
+      "result": {
+        "file": "input.wav",
+        "hum_candidates_hz": [],
+        "band_power_fractions": {
+          "50": 2.06108956723505e-07,
+          "60": 8.871134404849057e-08
+        },
+        "flags": [],
+        "note": "A strong 50/60 Hz component is a candidate, not proof of electrical interference."
+      }
+    },
+    {
+      "action": "evidence_reconcile",
+      "arguments": {},
+      "result": {
+        "stripped": [
+          {
+            "file": "input.wav",
+            "issue": "low_level",
+            "reason": "unsupported_by_measurement_flags"
+          }
+        ],
+        "evidence": {
+          "input.wav": []
+        }
+      }
+    }
+  ],
+  "approvals": [],
+  "steps": 3,
+  "model": "scripted-demo-no-llm",
+  "simulated": true,
+  "transport": "direct",
+  "policy": "agent",
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "api_cost_usd": 0.0,
+  "limits": {
+    "max_steps": 24,
+    "max_seconds": 180,
+    "max_tokens": 30000
+  },
+  "memory_rule": "preferred_target_rate across runs; advisory only; correct/delete via CLI or memory JSON",
+  "baseline": null,
+  "resumed": false,
+  "recoverable_ops": [],
+  "input_root": "C:\\Users\\14464\\Desktop\\AudioQA\\app\\evaluation\\results\\before-after-c01-c05-20261203-141243-3e49bb\\C01\\before_input",
+  "report": {
+    "findings": [
+      {
+        "file": "input.wav",
+        "issues": [],
+        "explanation": "RMS looks quiet to me [Host evidence check removed unsupported labels; objective issues require tool flags/thresholds.]"
+      }
+    ],
+    "summary": "Invented low_level without flags (before evidence gate)"
+  },
+  "elapsed_s": 0.030999999988125637,
+  "run_dir": "C:\\Users\\14464\\Desktop\\AudioQA\\app\\evaluation\\results\\before-after-c01-c05-20261203-141243-3e49bb\\C01\\after_output\\20261203T221243-cce8bb9d"
+}

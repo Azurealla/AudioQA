@@ -1,0 +1,7 @@
+{
+  "pytest": "python -m pytest -q",
+  "three_way": "python evaluation/compare_three_way.py --model lmstudio --transport mcp --trials 1",
+  "case_file_sha256": "6a9e47b8d679a4c6401f50c5dcd87d6fefbf020936c99889ebb3a357a1c761ac",
+  "approval_label": "approval fixtures (simulated from cases.json)",
+  "scripted_label": "real model (lmstudio)"
+}

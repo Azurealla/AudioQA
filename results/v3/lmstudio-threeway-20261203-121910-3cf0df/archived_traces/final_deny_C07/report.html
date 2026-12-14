@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>AudioQA report</title><style>body{font:16px system-ui;max-width:960px;margin:40px auto;padding:20px;background:#f5f7fb;color:#172238}pre{white-space:pre-wrap;background:white;padding:24px;border-radius:12px}h1{color:#155e75}</style><h1>AudioQA v0.3</h1><p>REAL MODEL RUN</p><p>Threshold-based diagnostics; candidate hum is not a confirmed hardware diagnosis. Originals preserved. Progress can be resumed; memory is advisory only. Web console available via audioqa.web.</p><pre>{
+  &quot;status&quot;: &quot;completed&quot;,
+  &quot;simulated&quot;: false,
+  &quot;model_report&quot;: {
+    &quot;findings&quot;: [
+      {
+        &quot;file&quot;: &quot;input.wav&quot;,
+        &quot;issues&quot;: [
+          &quot;hum&quot;
+        ],
+        &quot;explanation&quot;: &quot;A strong 50/60 Hz component is a candidate, not proof of electrical interference.&quot;
+      }
+    ],
+    &quot;summary&quot;: &quot;The input file contains hum interference. A repair proposal was made but denied by the user. The target rate for resampling is unknown and should be confirmed before proceeding with any repairs.&quot;
+  },
+  &quot;measured_findings&quot;: [
+    {
+      &quot;file&quot;: &quot;input.wav&quot;,
+      &quot;issues&quot;: [
+        &quot;hum&quot;
+      ],
+      &quot;explanation&quot;: &quot;Measured tool evidence; see trace.&quot;
+    }
+  ],
+  &quot;approvals&quot;: [
+    {
+      &quot;file&quot;: &quot;input.wav&quot;,
+      &quot;operation&quot;: &quot;notch&quot;,
+      &quot;value&quot;: 60,
+      &quot;source_sha256&quot;: &quot;265cdf4920de66afe16beb93bf6578fd378e6f041cf892d65abd7e861829a1f4&quot;,
+      &quot;output&quot;: &quot;repaired/input-notch-0.wav&quot;,
+      &quot;warning&quot;: &quot;Each repair is an independent alternative from the original, not a chained pipeline.&quot;,
+      &quot;approved&quot;: false
+    }
+  ],
+  &quot;elapsed_s&quot;: 56.59299999999348,
+  &quot;api_cost_usd&quot;: 0.0,
+  &quot;input_tokens&quot;: 14310,
+  &quot;output_tokens&quot;: 1058,
+  &quot;resumed&quot;: false,
+  &quot;remembered_target_rate&quot;: null
+}</pre></html>

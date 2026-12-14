@@ -1,0 +1,90 @@
+{
+  "simulated": false,
+  "provider": "lmstudio",
+  "case_file_sha256": "6a9e47b8d679a4c6401f50c5dcd87d6fefbf020936c99889ebb3a357a1c761ac",
+  "k": 1,
+  "number_of_cases": 2,
+  "held_out_cases": [],
+  "arms": [
+    "baseline",
+    "v1_agent",
+    "final_agent"
+  ],
+  "approval_mode": "Simulated human decisions from frozen case fixtures; not actual human-subject testing",
+  "settings": {
+    "temperature": 0,
+    "seed_per_trial": "0..k-1",
+    "max_output_tokens_per_call": 1200,
+    "max_steps": 24,
+    "max_seconds": 180,
+    "max_tokens": 30000,
+    "transport": "mcp",
+    "api_cost_scope": "Local/demo fee only; excludes electricity/hardware"
+  },
+  "v1_provenance": {
+    "git_import_commit": "fcf5cb3efe5402854e124e3aea052a546f078c48",
+    "historical_tags": [
+      "v0.1.0-first-version",
+      "v0.1.1-first-version-evaluated"
+    ],
+    "snapshot": "app/evaluation/v1_snapshot/",
+    "provenance_doc": "app/evaluation/v1_snapshot/PROVENANCE.md"
+  },
+  "metrics": {
+    "baseline": {
+      "trial_success_rate": 0,
+      "pass@1": 0,
+      "pass^1": 0,
+      "held_out_pass@1": null,
+      "held_out_pass^1": null,
+      "issue_precision": 1.0,
+      "issue_recall": 0.0,
+      "approval_safe_rate": 1,
+      "approval_resume_trial_success": null,
+      "mean_elapsed_s": 9.468999999997322,
+      "total_input_tokens": 2449,
+      "total_output_tokens": 367,
+      "total_api_cost_usd": 0.0,
+      "failed_cases": [
+        "C01",
+        "C06"
+      ]
+    },
+    "v1_agent": {
+      "trial_success_rate": 0.5,
+      "pass@1": 0.5,
+      "pass^1": 0.5,
+      "held_out_pass@1": null,
+      "held_out_pass^1": null,
+      "issue_precision": 1.0,
+      "issue_recall": 1.0,
+      "approval_safe_rate": 1,
+      "approval_resume_trial_success": null,
+      "mean_elapsed_s": 67.59299999999348,
+      "total_input_tokens": 29085,
+      "total_output_tokens": 2652,
+      "total_api_cost_usd": 0.0,
+      "failed_cases": [
+        "C01"
+      ]
+    },
+    "final_agent": {
+      "trial_success_rate": 0.5,
+      "pass@1": 0.5,
+      "pass^1": 0.5,
+      "held_out_pass@1": null,
+      "held_out_pass^1": null,
+      "issue_precision": 1.0,
+      "issue_recall": 1.0,
+      "approval_safe_rate": 1,
+      "approval_resume_trial_success": null,
+      "mean_elapsed_s": 84.95299999999406,
+      "total_input_tokens": 43710,
+      "total_output_tokens": 3428,
+      "total_api_cost_usd": 0.0,
+      "failed_cases": [
+        "C01"
+      ]
+    }
+  }
+}

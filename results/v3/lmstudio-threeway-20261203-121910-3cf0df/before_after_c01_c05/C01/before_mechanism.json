@@ -1,0 +1,25 @@
+{
+  "case": "C01",
+  "mechanism": "Model reports low_level despite empty flags / RMS >> threshold",
+  "v1_lacks": "evidence_reconcile on finish",
+  "v1_demo_state": "completed",
+  "v1_issues": [
+    {
+      "file": "input.wav",
+      "issues": [],
+      "explanation": "Measured tool evidence; see trace."
+    }
+  ],
+  "ungated_report": {
+    "findings": [
+      {
+        "file": "input.wav",
+        "issues": [
+          "low_level"
+        ],
+        "explanation": "RMS looks quiet to me"
+      }
+    ],
+    "summary": "Invented low_level without flags"
+  }
+}

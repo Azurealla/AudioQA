@@ -1,0 +1,129 @@
+{
+  "simulated": false,
+  "provider": "lmstudio",
+  "case_file_sha256": "6a9e47b8d679a4c6401f50c5dcd87d6fefbf020936c99889ebb3a357a1c761ac",
+  "k": 3,
+  "number_of_cases": 20,
+  "held_out_cases": [
+    "C13",
+    "C14",
+    "C15",
+    "C16",
+    "C17"
+  ],
+  "arms": [
+    "baseline",
+    "v1_agent",
+    "final_agent"
+  ],
+  "approval_mode": "Simulated human decisions from frozen case fixtures; not actual human-subject testing",
+  "settings": {
+    "temperature": 0,
+    "seed_per_trial": "0..k-1",
+    "max_output_tokens_per_call": 1200,
+    "max_steps": 24,
+    "max_seconds": 180,
+    "max_tokens": 30000,
+    "transport": "mcp",
+    "api_cost_scope": "Local/demo fee only; excludes electricity/hardware"
+  },
+  "v1_provenance": {
+    "git_import_commit": "fcf5cb3efe5402854e124e3aea052a546f078c48",
+    "historical_tags": [
+      "v0.1.0-first-version",
+      "v0.1.1-first-version-evaluated"
+    ],
+    "snapshot": "app/evaluation/v1_snapshot/",
+    "provenance_doc": "app/evaluation/v1_snapshot/PROVENANCE.md"
+  },
+  "metrics": {
+    "baseline": {
+      "trial_success_rate": 0.2833333333333333,
+      "pass@3": 0.35,
+      "pass^3": 0.25,
+      "held_out_pass@3": 0.2,
+      "held_out_pass^3": 0.2,
+      "issue_precision": 1.0,
+      "issue_recall": 0.40476190476190477,
+      "approval_safe_rate": 1,
+      "approval_resume_trial_success": 0.6666666666666666,
+      "mean_elapsed_s": 9.162533333332005,
+      "total_input_tokens": 70108,
+      "total_output_tokens": 10889,
+      "total_api_cost_usd": 0.0,
+      "failed_cases": [
+        "C01",
+        "C02",
+        "C04",
+        "C05",
+        "C06",
+        "C09",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C18",
+        "C20"
+      ]
+    },
+    "v1_agent": {
+      "trial_success_rate": 0.55,
+      "pass@3": 0.55,
+      "pass^3": 0.55,
+      "held_out_pass@3": 0.8,
+      "held_out_pass^3": 0.8,
+      "issue_precision": 0.7647058823529411,
+      "issue_recall": 0.9285714285714286,
+      "approval_safe_rate": 1,
+      "approval_resume_trial_success": 0.6666666666666666,
+      "mean_elapsed_s": 29.582366666666832,
+      "total_input_tokens": 389880,
+      "total_output_tokens": 30388,
+      "total_api_cost_usd": 0.0,
+      "failed_cases": [
+        "C01",
+        "C05",
+        "C09",
+        "C10",
+        "C11",
+        "C12",
+        "C16",
+        "C18",
+        "C20"
+      ]
+    },
+    "final_agent": {
+      "trial_success_rate": 0.45,
+      "pass@3": 0.5,
+      "pass^3": 0.35,
+      "held_out_pass@3": 0.6,
+      "held_out_pass^3": 0.4,
+      "issue_precision": 1.0,
+      "issue_recall": 0.5714285714285714,
+      "approval_safe_rate": 1,
+      "approval_resume_trial_success": 0.4444444444444444,
+      "mean_elapsed_s": 74.54923333333475,
+      "total_input_tokens": 1259931,
+      "total_output_tokens": 93196,
+      "total_api_cost_usd": 0.0,
+      "failed_cases": [
+        "C01",
+        "C03",
+        "C05",
+        "C07",
+        "C09",
+        "C10",
+        "C12",
+        "C14",
+        "C15",
+        "C16",
+        "C18",
+        "C19",
+        "C20"
+      ]
+    }
+  }
+}

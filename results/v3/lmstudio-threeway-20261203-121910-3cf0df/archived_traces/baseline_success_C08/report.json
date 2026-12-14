@@ -1,0 +1,33 @@
+{
+  "status": "completed",
+  "simulated": false,
+  "model_report": {
+    "findings": [
+      {
+        "file": "input.wav",
+        "issues": [
+          "unreadable",
+          "unreadable"
+        ],
+        "explanation": "The file 'input.wav' is unreadable due to a format not recognised error. This could be caused by the file being corrupted or having an unsupported audio format."
+      }
+    ],
+    "summary": "The input file 'input.wav' was found to be unreadable due to a format not recognised error. No repairs were requested or performed. The original request was to inspect this recording and explain if it cannot be read instead of inventing measurements."
+  },
+  "measured_findings": [
+    {
+      "file": "input.wav",
+      "issues": [
+        "unreadable"
+      ],
+      "explanation": "Measured tool evidence; see trace."
+    }
+  ],
+  "approvals": [],
+  "elapsed_s": 8.405999999988126,
+  "api_cost_usd": 0.0,
+  "input_tokens": 629,
+  "output_tokens": 153,
+  "resumed": false,
+  "remembered_target_rate": null
+}

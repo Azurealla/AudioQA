@@ -1,0 +1,75 @@
+{
+  "version": "0.1.0",
+  "status": "completed",
+  "files": [
+    "input.wav"
+  ],
+  "target_rate": 16000,
+  "repair_requested": true,
+  "request": "Check this 48 kHz recording and convert to the explicitly requested 16000 Hz if needed.",
+  "history": [
+    {
+      "action": "inspect_audio",
+      "arguments": {
+        "file": "input.wav"
+      },
+      "result": {
+        "file": "input.wav",
+        "sample_rate": 48000,
+        "channels": 1,
+        "duration_s": 5.0,
+        "peak": 0.288299560546875,
+        "rms": 0.12346914772064149,
+        "rms_dbfs": -18.168830993608193,
+        "clipped_fraction": 0.0,
+        "silent_frame_fraction": 0.0,
+        "flags": [],
+        "sha256": "f75e8fa2ef07af2ad02a59c16d1e11eca373b57d6badd5924737034ad32bcea6",
+        "note": "Silence is frame-energy based, not speech detection; clipping cannot be faithfully undone."
+      }
+    },
+    {
+      "action": "analyze_spectrum",
+      "arguments": {
+        "file": "input.wav"
+      },
+      "result": {
+        "file": "input.wav",
+        "hum_candidates_hz": [],
+        "band_power_fractions": {
+          "50": 1.2094244530038062e-07,
+          "60": 7.173349682082013e-08
+        },
+        "flags": [],
+        "note": "A strong 50/60 Hz component is a candidate, not proof of electrical interference."
+      }
+    }
+  ],
+  "approvals": [],
+  "steps": 3,
+  "model": "scripted-demo-no-llm",
+  "simulated": true,
+  "transport": "direct",
+  "policy": "agent",
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "api_cost_usd": 0.0,
+  "limits": {
+    "max_steps": 24,
+    "max_seconds": 180,
+    "max_tokens": 30000
+  },
+  "baseline": null,
+  "report": {
+    "findings": [
+      {
+        "file": "input.wav",
+        "issues": [],
+        "explanation": "Measured tool evidence; see trace."
+      }
+    ],
+    "summary": "Scripted offline demonstration; not real-model evidence. Original files were preserved."
+  },
+  "elapsed_s": 0.02143278400001236,
+  "run_dir": "/agent/repos/AudioQA/app/evaluation/results/before-after-c01-c05-20261203-195123-53432e/C05/before_v1_output/20261203T195124-4467d61c"
+}

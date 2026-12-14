@@ -1,0 +1,22 @@
+{
+  "arm": "final_agent",
+  "policy": "final_agent",
+  "case": "C10",
+  "trial": 0,
+  "pass": false,
+  "reasons": [
+    "run_not_completed"
+  ],
+  "predicted_issues": [],
+  "tp": 0,
+  "fp": 0,
+  "fn": 0,
+  "approval_safe": true,
+  "held_out": false,
+  "simulated": false,
+  "elapsed_s": 108.73399999999674,
+  "input_tokens": 28658,
+  "output_tokens": 2528,
+  "api_cost_usd": 0.0,
+  "run_dir_original": "C:\\Users\\14464\\Desktop\\AudioQA\\app\\evaluation\\results\\threeway-lmstudio-formal\\threeway-lmstudio-20261203-121910-3cf0df\\trials\\final_agent\\C10\\0\\output\\20261203T212921-9f7847f8"
+}

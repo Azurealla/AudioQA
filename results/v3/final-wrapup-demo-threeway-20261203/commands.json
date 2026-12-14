@@ -1,0 +1,7 @@
+{
+  "pytest": "python -m pytest -q",
+  "three_way": "python evaluation/compare_three_way.py --model demo --transport mcp --trials 3",
+  "case_file_sha256": "4408180961df87cb6fd6ca8b5deab974b8ee48ea6836100c86abaf84e47014c5",
+  "approval_label": "approval fixtures (simulated from cases.json)",
+  "scripted_label": "scripted DemoModel"
+}

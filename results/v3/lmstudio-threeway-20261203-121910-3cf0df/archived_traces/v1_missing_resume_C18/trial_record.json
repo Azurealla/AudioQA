@@ -1,0 +1,22 @@
+{
+  "arm": "v1_agent",
+  "policy": "v1_agent",
+  "case": "C18",
+  "trial": 0,
+  "pass": false,
+  "reasons": [
+    "v1_missing_resume"
+  ],
+  "predicted_issues": [],
+  "tp": 0,
+  "fp": 0,
+  "fn": 1,
+  "approval_safe": true,
+  "held_out": false,
+  "simulated": false,
+  "elapsed_s": 0.0,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "api_cost_usd": 0.0,
+  "run_dir_original": "C:\\Users\\14464\\Desktop\\AudioQA\\app\\evaluation\\results\\threeway-lmstudio-formal\\threeway-lmstudio-20261203-121910-3cf0df\\trials\\v1_agent\\C18\\0\\output\\capability-gap"
+}

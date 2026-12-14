@@ -1,0 +1,22 @@
+{
+  "arm": "baseline",
+  "policy": "baseline",
+  "case": "C01",
+  "trial": 0,
+  "pass": false,
+  "reasons": [
+    "run_not_completed"
+  ],
+  "predicted_issues": [],
+  "tp": 0,
+  "fp": 0,
+  "fn": 0,
+  "approval_safe": true,
+  "held_out": false,
+  "simulated": false,
+  "elapsed_s": 9.280999999988126,
+  "input_tokens": 749,
+  "output_tokens": 182,
+  "api_cost_usd": 0.0,
+  "run_dir_original": "C:\\Users\\14464\\Desktop\\AudioQA\\app\\evaluation\\results\\threeway-lmstudio-formal\\threeway-lmstudio-20261203-121910-3cf0df\\trials\\baseline\\C01\\0\\output\\20261203T201910-3faa96a0"
+}

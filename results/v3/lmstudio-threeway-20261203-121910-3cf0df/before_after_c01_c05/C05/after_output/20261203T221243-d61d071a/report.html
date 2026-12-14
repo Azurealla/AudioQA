@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>AudioQA report</title><style>body{font:16px system-ui;max-width:960px;margin:40px auto;padding:20px;background:#f5f7fb;color:#172238}pre{white-space:pre-wrap;background:white;padding:24px;border-radius:12px}h1{color:#155e75}</style><h1>AudioQA v0.3</h1><p>SIMULATED CONTROL-LOGIC DEMO — NOT LLM EVALUATION</p><p>Threshold-based diagnostics; candidate hum is not a confirmed hardware diagnosis. Originals preserved. Progress can be resumed; memory is advisory only. Web console available via audioqa.web.</p><p>repaired/input-resample-0.wav<br><audio controls src="repaired/input-resample-0.wav"></audio></p><pre>{
+  &quot;status&quot;: &quot;completed&quot;,
+  &quot;simulated&quot;: true,
+  &quot;model_report&quot;: {
+    &quot;findings&quot;: [
+      {
+        &quot;file&quot;: &quot;input.wav&quot;,
+        &quot;issues&quot;: [
+          &quot;sample_rate&quot;
+        ],
+        &quot;explanation&quot;: &quot;Measured tool evidence; see trace.&quot;
+      }
+    ],
+    &quot;summary&quot;: &quot;Scripted offline demonstration; not real-model evidence. Original files were preserved.&quot;
+  },
+  &quot;measured_findings&quot;: [
+    {
+      &quot;file&quot;: &quot;input.wav&quot;,
+      &quot;issues&quot;: [
+        &quot;sample_rate&quot;
+      ],
+      &quot;explanation&quot;: &quot;Measured tool evidence; see trace.&quot;
+    }
+  ],
+  &quot;approvals&quot;: [
+    {
+      &quot;file&quot;: &quot;input.wav&quot;,
+      &quot;operation&quot;: &quot;resample&quot;,
+      &quot;value&quot;: 16000,
+      &quot;source_sha256&quot;: &quot;f75e8fa2ef07af2ad02a59c16d1e11eca373b57d6badd5924737034ad32bcea6&quot;,
+      &quot;output&quot;: &quot;repaired/input-resample-0.wav&quot;,
+      &quot;warning&quot;: &quot;Each repair is an independent alternative from the original, not a chained pipeline.&quot;,
+      &quot;approved&quot;: true
+    }
+  ],
+  &quot;elapsed_s&quot;: 0.07800000000861473,
+  &quot;api_cost_usd&quot;: 0.0,
+  &quot;input_tokens&quot;: 0,
+  &quot;output_tokens&quot;: 0,
+  &quot;resumed&quot;: false,
+  &quot;remembered_target_rate&quot;: null
+}</pre></html>

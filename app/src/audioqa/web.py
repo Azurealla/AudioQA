@@ -80,6 +80,7 @@ class RunSession:
         self.state: dict[str, Any] = {}
         self.created_at = datetime.now(timezone.utc).isoformat()
         self.input_dir: Path | None = None
+        self.source: str | None = None
         self.task: asyncio.Task | None = None
 
 
@@ -101,6 +102,14 @@ class StartRunRequest(BaseModel):
 
 class ApprovalRequest(BaseModel):
     approved: bool
+
+
+class EditRequest(BaseModel):
+    source: str
+    file: str
+    operation: str
+    value: float
+    target_rate: int | None = None
 
 
 def create_app() -> FastAPI:
@@ -132,6 +141,7 @@ def create_app() -> FastAPI:
                 "ollama": True,
             },
             "memory": memory_store.load(),
+            "preferred_target_rate": memory_store.load().get("preferred_target_rate"),
         }
 
     @app.get("/api/library")
@@ -176,7 +186,7 @@ def create_app() -> FastAPI:
             if kind == "waveform":
                 return waveform_preview(root, filename)
             if kind == "spectrum":
-                return spectrum_preview(root, filename)
+                return spectrum_preview(root, filename, full_band=True)
             return inspect(root, filename)
         except (ValueError, FileNotFoundError, OSError) as error:
             raise HTTPException(400, str(error)) from error
@@ -204,6 +214,7 @@ def create_app() -> FastAPI:
         gate = ApprovalGate()
         session = RunSession(run_id, gate)
         session.input_dir = root
+        session.source = body.source
         session.status = "running"
         SESSIONS[run_id] = session
 
@@ -228,6 +239,8 @@ def create_app() -> FastAPI:
                 )
                 # Live state object for polling while this thread blocks on approval.
                 session.state = runner.state
+                runner.state["run_dir"] = str(runner.run_dir)
+                session.run_dir = str(runner.run_dir)
                 # Own event loop in a worker thread so ApprovalGate.wait does not
                 # freeze FastAPI (poll + approve endpoints must stay responsive).
                 state = asyncio.run(runner.run())
@@ -279,6 +292,9 @@ def create_app() -> FastAPI:
                 "transport": state.get("transport"),
                 "repair_requested": state.get("repair_requested"),
                 "target_rate": state.get("target_rate"),
+                "target_rate_source": state.get("target_rate_source"),
+                "remembered_target_rate": state.get("remembered_target_rate"),
+                "input_source": session.source,
                 "elapsed_s": state.get("elapsed_s"),
                 "input_tokens": state.get("input_tokens"),
                 "output_tokens": state.get("output_tokens"),
@@ -291,6 +307,127 @@ def create_app() -> FastAPI:
             "report": report,
             "trace": read_trace(run_dir),
         }
+
+    def _run_preview_file(run_id: str, filename: str) -> Path:
+        session = SESSIONS.get(run_id)
+        if not session:
+            raise HTTPException(404, "Unknown run")
+        state = session.state or {}
+        run_dir = Path(state.get("run_dir") or "")
+        if not run_dir.is_dir():
+            # Runner sets run_dir on the live state after construction.
+            run_dir = Path(getattr(session, "run_dir", "") or "")
+        name = Path(filename).name
+        candidates = [
+            run_dir / "previews" / name,
+            run_dir / "repaired" / name,
+        ]
+        for path in candidates:
+            if path.is_file() and path.resolve().is_relative_to(run_dir.resolve()):
+                return path
+        raise HTTPException(404, "Preview audio not found")
+
+    def _preview_as_wav(path: Path) -> tuple[Path, Path]:
+        import tempfile
+        folder = Path(tempfile.mkdtemp(prefix="audioqa-preview-"))
+        dest = folder / "preview.wav"
+        dest.write_bytes(path.read_bytes())
+        return folder, dest
+
+    @app.get("/api/runs/{run_id}/preview-audio/{filename}")
+    def preview_audio(run_id: str, filename: str):
+        path = _run_preview_file(run_id, filename)
+        return FileResponse(path, media_type="audio/wav", filename=Path(filename).name)
+
+    @app.get("/api/runs/{run_id}/preview/{kind}/{filename}")
+    def run_preview(run_id: str, kind: str, filename: str):
+        if kind not in ("waveform", "spectrum"):
+            raise HTTPException(400, "Unknown preview kind")
+        path = _run_preview_file(run_id, filename)
+        folder, wav = _preview_as_wav(path)
+        try:
+            if kind == "waveform":
+                return waveform_preview(folder, wav.name)
+            return spectrum_preview(folder, wav.name, full_band=True)
+        except (ValueError, FileNotFoundError, OSError) as error:
+            raise HTTPException(400, str(error)) from error
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+
+    @app.get("/api/runs/{run_id}/repaired-audio/{filename}")
+    def repaired_audio(run_id: str, filename: str):
+        session = SESSIONS.get(run_id)
+        if not session:
+            raise HTTPException(404, "Unknown run")
+        run_dir = Path((session.state or {}).get("run_dir") or "")
+        name = Path(filename).name
+        path = (run_dir / "repaired" / name).resolve()
+        if not path.is_file() or not path.is_relative_to(run_dir.resolve()):
+            raise HTTPException(404, "Repaired audio not found")
+        return FileResponse(path, media_type="audio/wav", filename=name)
+
+    @app.post("/api/edits")
+    async def start_edit(body: EditRequest):
+        if body.operation not in ("gain", "normalize", "trim_silence", "declip", "notch", "resample"):
+            raise HTTPException(400, "Unsupported edit")
+        root = resolve_source(body.source)
+        run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:8]
+        gate = ApprovalGate()
+        session = RunSession(run_id, gate)
+        session.input_dir = root
+        session.source = body.source
+        session.status = "running"
+        SESSIONS[run_id] = session
+
+        def worker():
+            try:
+                runner = Runner(
+                    root, RUN_ROOT, DemoModel(),
+                    transport="direct", policy="agent",
+                    target_rate=body.target_rate, repair_requested=True,
+                    request=f"Apply {body.operation}", approve=gate,
+                    memory=memory_store.load(),
+                    target_rate_source="web" if body.target_rate else None,
+                )
+                session.state = runner.state
+                runner.state["run_dir"] = str(runner.run_dir)
+                session.run_dir = str(runner.run_dir)
+                from audioqa.audio import inspect as inspect_audio
+                measured = inspect_audio(root, body.file, runner.state.get("target_rate"))
+                runner.state["history"].append({
+                    "action": "inspect_audio",
+                    "arguments": {"file": body.file},
+                    "result": measured,
+                })
+                result = runner.repair({"file": body.file, "operation": body.operation, "value": body.value})
+                runner.state["history"].append({
+                    "action": "propose_repair",
+                    "arguments": {"file": body.file, "operation": body.operation, "value": body.value},
+                    "result": result,
+                })
+                runner.state["status"] = "completed"
+                runner.state["elapsed_s"] = 0.0
+                runner.state["run_dir"] = str(runner.run_dir)
+                runner.state["report"] = {
+                    "findings": [],
+                    "summary": "Explicit edit proposal; approval required before write.",
+                }
+                runner.checkpoint()
+                runner.write_report()
+                session.state = runner.state
+                session.status = "completed"
+                if result.get("written"):
+                    memory_store.remember_from_run(runner.state)
+            except Exception as error:  # noqa: BLE001
+                session.status = "error"
+                session.error = f"{type(error).__name__}: {error}"
+            finally:
+                gate.close()
+
+        thread = threading.Thread(target=worker, name=f"audioqa-edit-{run_id}", daemon=True)
+        session.task = thread
+        thread.start()
+        return {"run_id": run_id, "status": session.status}
 
     @app.post("/api/runs/{run_id}/approval")
     def post_approval(run_id: str, body: ApprovalRequest):
@@ -319,18 +456,24 @@ def resolve_source(source: str) -> Path:
 
 
 def ensure_demo_library():
-    if any(LIBRARY_ROOT.glob("*/*.wav")):
-        return
-    # Generate a small fixture set the first time the console opens.
     import sys
     evaluation = APP_ROOT / "evaluation"
     if str(evaluation) not in sys.path:
         sys.path.insert(0, str(evaluation))
     from fixtures import make_fixture
-    for fixture in ("clean", "quiet", "hum50", "clipped"):
+    for fixture, kind in (
+        ("clean", "clean"),
+        ("quiet", "quiet"),
+        ("hum50", "hum50"),
+        ("clipped", "clipped"),
+        ("rate48000", "rate48000"),
+        ("hum_loud", "hum_loud"),
+        ("clipped_heavy", "clipped_heavy"),
+        ("silence_edges", "silence_edges"),
+    ):
         folder = LIBRARY_ROOT / fixture
         if not (folder / "input.wav").exists():
-            make_fixture(fixture, folder)
+            make_fixture(kind, folder)
 
 
 def derive_flow(history: list[dict], pending_approval: bool, status: str | None) -> list[dict]:

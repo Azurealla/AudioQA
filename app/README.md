@@ -17,7 +17,7 @@ python -m audioqa.web
 # open http://127.0.0.1:8765
 ```
 
-Upload or pick library audio, visualize waveform/spectrum, run agent/baseline against demo / DeepSeek / LM Studio / Ollama, approve repairs in the browser, and read report + trace + cost.
+Upload or pick library audio, visualize waveform/spectrum, run agent/baseline against demo / DeepSeek / LM Studio / Ollama, compare original and repaired preview side by side, approve repairs in the browser, and read report + trace + cost. Normalize, gain, silence trim, and declip can also be proposed from the console and still require approval.
 
 ## CLI
 
