@@ -1,0 +1,42 @@
+{
+  "request": "Resample this 48 kHz audio to 16 kHz. Keep the original duration. Show me the proposed change before applying it, then compare the before-and-after spectra on the same frequency scale and mark 8 kHz.",
+  "pipeline": "audioqa.engine.Runner.repair, the approval-flow write path, which calls audioqa.audio.transform with operation resample and target 16000",
+  "tones_hz": [
+    1000.0,
+    10000.0
+  ],
+  "source_peak": 0.58721923828125,
+  "output_peak": 0.305084228515625,
+  "source_sample_rate_hz": 48000,
+  "output_sample_rate_hz": 16000,
+  "source_samples": 144000,
+  "output_samples": 48000,
+  "sample_count_ratio": 3.0,
+  "source_duration_s": 3.0,
+  "output_duration_s": 3.0,
+  "durations_equal": true,
+  "original_1khz_hz": 1000.0,
+  "original_1khz_db": -10.457638975009456,
+  "original_10khz_hz": 10000.0,
+  "original_10khz_db": -10.457501024241253,
+  "output_1khz_hz": 1000.0,
+  "output_1khz_db": -10.44905856517438,
+  "output_1khz_db_minus_original": 0.008580409835076352,
+  "output_1khz_present": true,
+  "alias_band_hz": [
+    5800.0,
+    6200.0
+  ],
+  "alias_peak_hz": 6000.0,
+  "alias_peak_db": -67.74670651355679,
+  "noise_floor_db": -101.93203843132042,
+  "noise_floor_band_hz": [
+    2500.0,
+    4500.0
+  ],
+  "alias_above_noise_floor_db": 34.185331917763634,
+  "alias_below_1khz_peak_db": 57.297647948382405,
+  "obvious_alias_peak": false,
+  "written_by": "repaired/input-resample-0.wav",
+  "approval_written": true
+}

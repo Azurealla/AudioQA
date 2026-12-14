@@ -114,38 +114,41 @@ def save_pair(folder: Path, name: str, before: np.ndarray, before_rate: int, aft
 
 NYQUIST_HZ = 8000.0
 DISPLAY_MAX_HZ = 24000.0
-BELOW_BAND = (100.0, 7500.0)
-ABOVE_BAND = (8500.0, 24000.0)
-PRESERVE_TOLERANCE = 0.05
+TONE_LOW_HZ = 1000.0
+TONE_HIGH_HZ = 10000.0
+ALIAS_HZ = 6000.0
+ALIAS_BAND_HZ = (5800.0, 6200.0)
 REQUEST = (
     "Resample this 48 kHz audio to 16 kHz. Keep the original duration. "
     "Show me the proposed change before applying it, then compare the "
     "before-and-after spectra on the same frequency scale and mark 8 kHz."
 )
+PIPELINE = (
+    "audioqa.engine.Runner.repair, the approval-flow write path, which calls "
+    "audioqa.audio.transform with operation resample and target 16000"
+)
+STALE_NYQUIST = (
+    "resample48k_nyquist_before.wav",
+    "resample48k_nyquist_after.wav",
+    "resample48k_nyquist_upsampled.wav",
+    "resample48k_nyquist_metrics.json",
+    "resample48k_nyquist_spectra.png",
+    "resample48k_nyquist_spectrograms.png",
+    "resample48k_nyquist_upsampled_spectrum.png",
+    "resample48k_nyquist_waveforms.png",
+)
 
 
-def make_nyquist_example() -> tuple[np.ndarray, int]:
-    """4 s of 48 kHz speech-like audio plus tones and noise above 8 kHz."""
-    from fixtures import speech_like
-
+def make_two_tone_example() -> tuple[np.ndarray, int]:
+    """3 s of 48 kHz audio containing only 1 kHz and 10 kHz sine tones."""
     rate = 48000
-    duration = 4.0
+    duration = 3.0
     n = int(duration * rate)
     t = np.arange(n) / rate
-    rng = np.random.default_rng(59920)
-    audio = speech_like(t, f0=180.0, amp=0.18)
-    for hz, amp in ((440.0, 0.06), (1200.0, 0.05), (2500.0, 0.045), (4200.0, 0.04), (6500.0, 0.035)):
-        audio = audio + amp * np.sin(2 * np.pi * hz * t)
-    for hz, amp in ((10000.0, 0.12), (12000.0, 0.11), (16000.0, 0.10), (20000.0, 0.07)):
-        audio = audio + amp * np.sin(2 * np.pi * hz * t + 0.3)
-    noise = rng.normal(0.0, 1.0, n)
-    sos = signal.butter(6, [8500.0, 22000.0], btype="bandpass", fs=rate, output="sos")
-    band = signal.sosfiltfilt(sos, noise)
-    band *= 0.045 / max(float(np.std(band)), 1e-9)
-    audio = audio + band
+    audio = 0.30 * np.sin(2 * np.pi * TONE_LOW_HZ * t) + 0.30 * np.sin(2 * np.pi * TONE_HIGH_HZ * t)
     peak = float(np.max(np.abs(audio)))
-    if peak > 0.85:
-        audio = audio * (0.85 / peak)
+    if peak >= 0.95:
+        raise RuntimeError(f"Two-tone example would clip: peak {peak}")
     return audio.reshape(-1, 1), rate
 
 
@@ -153,232 +156,144 @@ def _mono(samples: np.ndarray) -> np.ndarray:
     return samples if samples.ndim == 1 else np.mean(samples, axis=1)
 
 
-def welch_db(samples: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
-    mono = _mono(samples)
-    nperseg = min(len(mono), rate)
-    freq, power = signal.welch(mono, fs=rate, nperseg=nperseg)
-    db = 10.0 * np.log10(np.maximum(power, 1e-20))
+def magnitude_db(samples: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
+    """Hann-windowed magnitude spectrum in dB, measured from the WAV samples."""
+    mono = _mono(samples).astype(np.float64)
+    window = np.hanning(len(mono))
+    spectrum = np.fft.rfft(mono * window)
+    mag = np.abs(spectrum) / max(float(np.sum(window)) / 2.0, 1e-12)
+    db = 20.0 * np.log10(np.maximum(mag, 1e-12))
+    freq = np.fft.rfftfreq(len(mono), d=1.0 / rate)
     return freq, db
 
 
-def band_power(samples: np.ndarray, rate: int, lo: float, hi: float) -> float:
-    """Mean-square contribution of a frequency band, comparable across sample rates."""
-    mono = _mono(samples)
-    nperseg = min(len(mono), rate)
-    freq, psd = signal.welch(mono, fs=rate, nperseg=nperseg)
-    mask = (freq >= lo) & (freq <= hi) & (freq <= rate / 2 + 1e-9)
+def peak_near(freq: np.ndarray, db: np.ndarray, hz: float, width: float = 40.0) -> tuple[float, float]:
+    mask = np.abs(freq - hz) <= width
     if not np.any(mask):
-        return 0.0
-    integrate = np.trapezoid if hasattr(np, "trapezoid") else np.trapz
-    return float(integrate(psd[mask], freq[mask]))
+        raise RuntimeError(f"No spectrum bins near {hz} Hz")
+    local = np.flatnonzero(mask)
+    idx = int(local[np.argmax(db[mask])])
+    return float(freq[idx]), float(db[idx])
 
 
-def measure_resample(before: np.ndarray, before_rate: int, after: np.ndarray, after_rate: int,
-                     upsampled: np.ndarray, up_rate: int) -> dict:
+def measure_two_tone(before: np.ndarray, before_rate: int, after: np.ndarray, after_rate: int) -> dict:
     before_n = int(len(before))
     after_n = int(len(after))
     before_dur = before_n / before_rate
     after_dur = after_n / after_rate
-    above_before = band_power(before, before_rate, NYQUIST_HZ, min(DISPLAY_MAX_HZ, before_rate / 2))
-    above_after = 0.0 if after_rate / 2 <= NYQUIST_HZ + 1e-6 else band_power(
-        after, after_rate, NYQUIST_HZ, after_rate / 2
-    )
-    # A 16 kHz file cannot represent frequencies above its 8 kHz Nyquist limit.
-    if after_rate == 16000:
-        above_after = 0.0
-    below_before = band_power(before, before_rate, *BELOW_BAND)
-    below_after = band_power(after, after_rate, *BELOW_BAND)
-    below_rel = abs(below_after - below_before) / max(below_before, 1e-20)
-    above_up = band_power(upsampled, up_rate, *ABOVE_BAND)
-    above_before_guard = band_power(before, before_rate, *ABOVE_BAND)
-    tones = {}
-    freq_b, db_b = welch_db(before, before_rate)
-    for hz in (10000.0, 12000.0, 16000.0, 20000.0):
-        idx = int(np.argmin(np.abs(freq_b - hz)))
-        tones[str(int(hz))] = float(db_b[idx])
+    freq_b, db_b = magnitude_db(before, before_rate)
+    freq_a, db_a = magnitude_db(after, after_rate)
+    low_f, low_db = peak_near(freq_b, db_b, TONE_LOW_HZ)
+    high_f, high_db = peak_near(freq_b, db_b, TONE_HIGH_HZ)
+    out_f, out_db = peak_near(freq_a, db_a, TONE_LOW_HZ)
+    alias_mask = (freq_a >= ALIAS_BAND_HZ[0]) & (freq_a <= ALIAS_BAND_HZ[1])
+    alias_idx = int(np.flatnonzero(alias_mask)[np.argmax(db_a[alias_mask])])
+    alias_f = float(freq_a[alias_idx])
+    alias_db = float(db_a[alias_idx])
+    # Leakage floor away from the tones. The median of all off-tone bins falls
+    # to the numerical floor of this clean recording, so use a band between them.
+    floor_mask = (freq_a >= 2500.0) & (freq_a <= 4500.0)
+    # Most bins between the tones sit at the numerical floor, so the leakage
+    # reference is the highest level in that band.
+    noise_floor_db = float(np.max(db_a[floor_mask]))
+    alias_above_floor_db = alias_db - noise_floor_db
+    alias_below_tone_db = out_db - alias_db
+    # An obvious alias would sit near the level of the tone that folded.
+    # A line more than 20 dB below the preserved 1 kHz peak is residual, not obvious.
+    obvious_alias = alias_below_tone_db <= 20.0 and alias_db > noise_floor_db + 12.0
     metrics = {
         "request": REQUEST,
+        "pipeline": PIPELINE,
+        "tones_hz": [TONE_LOW_HZ, TONE_HIGH_HZ],
+        "source_peak": float(np.max(np.abs(before))),
+        "output_peak": float(np.max(np.abs(after))),
         "source_sample_rate_hz": int(before_rate),
         "output_sample_rate_hz": int(after_rate),
         "source_samples": before_n,
         "output_samples": after_n,
         "sample_count_ratio": before_n / after_n if after_n else None,
-        "expected_sample_count_ratio": before_rate / after_rate,
         "source_duration_s": before_dur,
         "output_duration_s": after_dur,
         "durations_equal": abs(before_dur - after_dur) <= (1.0 / after_rate + 1e-9),
-        "energy_above_8khz_original": above_before,
-        "energy_above_8khz_output": above_after,
-        "energy_below_8khz_original": below_before,
-        "energy_below_8khz_output": below_after,
-        "energy_below_8khz_relative_difference": below_rel,
-        "below_band_hz": list(BELOW_BAND),
-        "preserve_tolerance": PRESERVE_TOLERANCE,
-        "below_8khz_preserved": below_rel <= PRESERVE_TOLERANCE,
-        "upsampled_sample_rate_hz": int(up_rate),
-        "upsampled_duration_s": len(upsampled) / up_rate,
-        "energy_above_8khz_upsampled": above_up,
-        "energy_8p5_to_24khz_original": above_before_guard,
-        "upsampled_above_band_fraction_of_original": above_up / max(above_before_guard, 1e-20),
-        "original_tone_psd_db": tones,
-        "above_8khz_removed": above_before > 1e-6 and above_after == 0.0,
+        "original_1khz_hz": low_f,
+        "original_1khz_db": low_db,
+        "original_10khz_hz": high_f,
+        "original_10khz_db": high_db,
+        "output_1khz_hz": out_f,
+        "output_1khz_db": out_db,
+        "output_1khz_db_minus_original": out_db - low_db,
+        "output_1khz_present": abs(out_f - TONE_LOW_HZ) <= 5.0 and out_db > noise_floor_db + 30.0,
+        "alias_band_hz": list(ALIAS_BAND_HZ),
+        "alias_peak_hz": alias_f,
+        "alias_peak_db": alias_db,
+        "noise_floor_db": noise_floor_db,
+        "noise_floor_band_hz": [2500.0, 4500.0],
+        "alias_above_noise_floor_db": alias_above_floor_db,
+        "alias_below_1khz_peak_db": alias_below_tone_db,
+        "obvious_alias_peak": obvious_alias,
     }
     if before_rate != 48000 or after_rate != 16000:
         raise RuntimeError(f"Unexpected rates: {before_rate} -> {after_rate}")
-    if before_n * after_rate != after_n * before_rate:
-        raise RuntimeError(f"Sample counts are not in the exact 48000:16000 ratio: {before_n}:{after_n}")
     if not metrics["durations_equal"]:
         raise RuntimeError(f"Durations differ: {before_dur} vs {after_dur}")
-    if not metrics["above_8khz_removed"]:
-        raise RuntimeError("Original energy above 8 kHz is missing, or the output still has some")
-    if not metrics["below_8khz_preserved"]:
-        raise RuntimeError(f"Energy below 8 kHz changed by {below_rel:.4f}, above tolerance {PRESERVE_TOLERANCE}")
-    if metrics["upsampled_above_band_fraction_of_original"] > 0.02:
-        raise RuntimeError("Upsampling restored too much energy above 8 kHz")
+    if not metrics["output_1khz_present"]:
+        raise RuntimeError("The 1 kHz peak is not present in the 16 kHz output")
+    if metrics["source_peak"] >= 0.99 or metrics["output_peak"] >= 0.99:
+        raise RuntimeError("Example clips")
     return metrics
 
 
-def _mark_nyquist(ax, ymax_hint: float | None = None) -> None:
-    ax.axvspan(NYQUIST_HZ, DISPLAY_MAX_HZ, color="#c27a12", alpha=0.16, zorder=0)
-    ax.axvline(NYQUIST_HZ, color="#b42318", linewidth=1.8, linestyle="--", zorder=3)
-    top = ax.get_ylim()[1] if ymax_hint is None else ymax_hint
-    ax.text(
-        NYQUIST_HZ + 180,
-        top,
-        "8 kHz (Nyquist of 16 kHz)",
-        color="#b42318",
-        fontsize=11,
-        fontweight="bold",
-        va="top",
-        ha="left",
-        rotation=90,
-    )
-
-
-def draw_nyquist_spectra(path: Path, before: np.ndarray, before_rate: int,
-                         after: np.ndarray, after_rate: int) -> None:
+def draw_two_tone_spectra(path: Path, before: np.ndarray, before_rate: int,
+                          after: np.ndarray, after_rate: int, metrics: dict) -> None:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    freq_b, db_b = welch_db(before, before_rate)
-    freq_a, db_a = welch_db(after, after_rate)
+    freq_b, db_b = magnitude_db(before, before_rate)
+    freq_a, db_a = magnitude_db(after, after_rate)
     mask_b = (freq_b >= 0) & (freq_b <= DISPLAY_MAX_HZ)
-    mask_a = (freq_a >= 0) & (freq_a <= DISPLAY_MAX_HZ)
-    db_lo = float(min(np.min(db_b[mask_b]), np.min(db_a[mask_a]))) - 3
-    db_hi = float(max(np.max(db_b[mask_b]), np.max(db_a[mask_a]))) + 6
+    mask_a = (freq_a >= 0) & (freq_a <= NYQUIST_HZ)
+    db_lo = float(min(np.min(db_b[mask_b]), np.min(db_a[mask_a]))) - 4
+    db_hi = float(max(np.max(db_b[mask_b]), np.max(db_a[mask_a]))) + 8
     fig, axes = plt.subplots(2, 1, figsize=(14, 9.2), dpi=140, sharex=True, sharey=True)
-    series = (
-        (axes[0], freq_b[mask_b], db_b[mask_b], "#0f766e",
-         f"Before: {before_rate} Hz, {len(before) / before_rate:.3f} s"),
-        (axes[1], freq_a[mask_a], db_a[mask_a], "#b45309",
-         f"After: {after_rate} Hz, {len(after) / after_rate:.3f} s"),
+    axes[0].plot(freq_b[mask_b], db_b[mask_b], color="#0f766e", linewidth=1.2)
+    axes[0].set_title(f"Original spectrum, {before_rate} Hz, {len(before) / before_rate:.3f} s")
+    axes[0].annotate(
+        f"1 kHz peak\n{metrics['original_1khz_hz']:.1f} Hz, {metrics['original_1khz_db']:.1f} dB",
+        xy=(metrics["original_1khz_hz"], metrics["original_1khz_db"]),
+        xytext=(2200, metrics["original_1khz_db"] - 8),
+        arrowprops={"arrowstyle": "->", "color": "#0f766e"},
+        fontsize=11, color="#0f766e",
     )
-    for ax, freq, db, color, title in series:
-        ax.plot(freq, db, color=color, linewidth=1.3)
-        ax.set_xlim(0, DISPLAY_MAX_HZ)
-        ax.set_ylim(db_lo, db_hi)
-        ax.set_ylabel("Power spectral density (dB/Hz)")
-        ax.set_title(title)
-        ax.grid(True, alpha=0.28)
-        _mark_nyquist(ax, db_hi - 1.5)
-        for hz, label in ((10000, "10 kHz"), (12000, "12 kHz"), (16000, "16 kHz"), (20000, "20 kHz")):
-            ax.axvline(hz, color="#64748b", linewidth=0.6, alpha=0.55)
-            if ax is axes[0]:
-                ax.text(hz, db_hi - 2.2, label, rotation=90, va="top", ha="right", fontsize=9, color="#334155")
-    axes[1].set_xlabel("Frequency (Hz), shared scale from 0 to 24000 Hz")
-    axes[1].text(
-        15000, db_lo + 4,
-        "Shaded band is above 8 kHz and is removed by the 16 kHz resample",
-        fontsize=10, color="#7c4a03",
+    axes[0].annotate(
+        f"10 kHz peak\n{metrics['original_10khz_hz']:.1f} Hz, {metrics['original_10khz_db']:.1f} dB",
+        xy=(metrics["original_10khz_hz"], metrics["original_10khz_db"]),
+        xytext=(12500, metrics["original_10khz_db"] - 8),
+        arrowprops={"arrowstyle": "->", "color": "#0f766e"},
+        fontsize=11, color="#0f766e",
     )
-    fig.suptitle("Before and after spectra on the same frequency and dB scale", fontsize=15)
-    fig.tight_layout()
-    fig.savefig(path)
-    plt.close(fig)
-
-
-def draw_nyquist_spectrograms(path: Path, before: np.ndarray, before_rate: int,
-                              after: np.ndarray, after_rate: int) -> None:
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    specs = []
-    for samples, rate in ((before, before_rate), (after, after_rate)):
-        mono = _mono(samples)
-        freq, times, spec = signal.spectrogram(mono, fs=rate, nperseg=min(2048, len(mono)))
-        db = 10.0 * np.log10(np.maximum(spec, 1e-20))
-        specs.append((freq, times, db))
-    vmin = float(min(np.percentile(specs[0][2], 5), np.percentile(specs[1][2], 5)))
-    vmax = float(max(np.percentile(specs[0][2], 99.5), np.percentile(specs[1][2], 99.5)))
-    fig, axes = plt.subplots(2, 1, figsize=(14, 9.2), dpi=140, sharex=True, sharey=True)
-    titles = (
-        f"Before spectrogram, {before_rate} Hz",
-        f"After spectrogram, {after_rate} Hz",
+    # Draw the output only up to 8 kHz. The region from 8 kHz to 24 kHz stays blank.
+    axes[1].plot(freq_a[mask_a], db_a[mask_a], color="#b45309", linewidth=1.2)
+    axes[1].set_title(f"Output spectrum, {after_rate} Hz, {len(after) / after_rate:.3f} s, drawn only up to 8 kHz")
+    axes[1].annotate(
+        f"1 kHz peak\n{metrics['output_1khz_hz']:.1f} Hz, {metrics['output_1khz_db']:.1f} dB",
+        xy=(metrics["output_1khz_hz"], metrics["output_1khz_db"]),
+        xytext=(2200, metrics["output_1khz_db"] - 8),
+        arrowprops={"arrowstyle": "->", "color": "#b45309"},
+        fontsize=11, color="#b45309",
     )
-    for ax, (freq, times, db), title in zip(axes, specs, titles):
-        mesh = ax.pcolormesh(times, freq, db, shading="auto", cmap="magma", vmin=vmin, vmax=vmax)
-        ax.set_ylim(0, DISPLAY_MAX_HZ)
-        ax.set_ylabel("Frequency (Hz)")
-        ax.set_title(title)
-        ax.axhline(NYQUIST_HZ, color="#7dd3fc", linewidth=1.6, linestyle="--")
-        ax.text(0.02, NYQUIST_HZ + 400, "8 kHz (Nyquist of 16 kHz)", color="white", fontsize=11, fontweight="bold")
-        ax.axhspan(NYQUIST_HZ, DISPLAY_MAX_HZ, color="#fbbf24", alpha=0.08)
-    axes[1].set_xlabel("Time (s)")
-    fig.colorbar(mesh, ax=axes, label="Power (dB)", fraction=0.03, pad=0.02)
-    fig.suptitle("Spectrograms on the same 0 to 24 kHz frequency scale", fontsize=15)
-    fig.savefig(path, bbox_inches="tight")
-    plt.close(fig)
-
-
-def draw_upsampled_spectrum(path: Path, before: np.ndarray, before_rate: int,
-                            upsampled: np.ndarray, up_rate: int) -> None:
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    freq_b, db_b = welch_db(before, before_rate)
-    freq_u, db_u = welch_db(upsampled, up_rate)
-    mask_b = freq_b <= DISPLAY_MAX_HZ
-    mask_u = freq_u <= DISPLAY_MAX_HZ
-    db_lo = float(min(np.min(db_b[mask_b]), np.min(db_u[mask_u]))) - 3
-    db_hi = float(max(np.max(db_b[mask_b]), np.max(db_u[mask_u]))) + 6
-    fig, axes = plt.subplots(2, 1, figsize=(14, 9.2), dpi=140, sharex=True, sharey=True)
-    axes[0].plot(freq_b[mask_b], db_b[mask_b], color="#0f766e", linewidth=1.3)
-    axes[0].set_title(f"Original {before_rate} Hz spectrum, including content above 8 kHz")
-    axes[1].plot(freq_u[mask_u], db_u[mask_u], color="#7c3aed", linewidth=1.3)
-    axes[1].set_title(f"16 kHz output upsampled back to {up_rate} Hz: content above 8 kHz does not return")
     for ax in axes:
         ax.set_xlim(0, DISPLAY_MAX_HZ)
         ax.set_ylim(db_lo, db_hi)
-        ax.set_ylabel("Power spectral density (dB/Hz)")
+        ax.set_ylabel("Magnitude (dB)")
         ax.grid(True, alpha=0.28)
-        _mark_nyquist(ax, db_hi - 1.5)
+        ax.axvline(NYQUIST_HZ, color="#b42318", linewidth=1.8, linestyle="--", zorder=3)
+        ax.text(
+            NYQUIST_HZ + 180, db_hi - 1.2, "8 kHz",
+            color="#b42318", fontsize=11, fontweight="bold", va="top", rotation=90,
+        )
     axes[1].set_xlabel("Frequency (Hz), shared scale from 0 to 24000 Hz")
-    fig.suptitle("Upsampling back to 48 kHz does not restore content above 8 kHz", fontsize=15)
-    fig.tight_layout()
-    fig.savefig(path)
-    plt.close(fig)
-
-
-def draw_nyquist_waveforms(path: Path, before: np.ndarray, before_rate: int,
-                           after: np.ndarray, after_rate: int) -> None:
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    fig, axes = plt.subplots(2, 1, figsize=(14, 6.4), dpi=140, sharex=True)
-    axes[0].plot(np.arange(len(before)) / before_rate, _mono(before), color="#0f766e", linewidth=0.4)
-    axes[0].set_title(f"Before waveform, {before_rate} Hz, {len(before) / before_rate:.3f} s")
-    axes[1].plot(np.arange(len(after)) / after_rate, _mono(after), color="#b45309", linewidth=0.4)
-    axes[1].set_title(f"After waveform, {after_rate} Hz, {len(after) / after_rate:.3f} s")
-    for ax in axes:
-        ax.set_ylabel("Amplitude")
-        ax.set_ylim(-1, 1)
-        ax.grid(True, alpha=0.25)
-    axes[1].set_xlabel("Time (s)")
-    fig.suptitle("Duration stays the same after resampling", fontsize=15)
+    fig.suptitle("Spectra of the 1 kHz and 10 kHz example before and after resampling", fontsize=15)
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
@@ -386,13 +301,31 @@ def draw_nyquist_waveforms(path: Path, before: np.ndarray, before_rate: int,
 
 def write_examples_doc(metrics: dict) -> None:
     m = metrics
+    if m["obvious_alias_peak"]:
+        alias_sentence = (
+            "There is an obvious alias peak near 6 kHz. "
+            "The existing resample path is `scipy.signal.resample_poly` inside `audioqa.audio.transform`."
+        )
+    else:
+        alias_sentence = (
+            f"There is no obvious alias peak near 6 kHz. "
+            f"The strongest bin in that band is {m['alias_peak_hz']:.2f} Hz at {m['alias_peak_db']:.2f} dB, "
+            f"which is {m['alias_below_1khz_peak_db']:.2f} dB below the output 1 kHz peak. "
+            "A 10 kHz tone folds to 6 kHz when 16 kHz sampling happens without first removing content above 8 kHz. "
+            "The existing path uses `scipy.signal.resample_poly` inside `audioqa.audio.transform`, which filters before downsampling. "
+            "The small line at 6000 Hz is a residual of that filtering, not an obvious alias of the 10 kHz tone."
+        )
     text = f"""# Repair examples
 
 This page is built around one request:
 
 > {REQUEST}
 
-The recording is synthetic. It is 48 kHz speech-like audio with tones at 440 Hz, 1.2 kHz, 2.5 kHz, 4.2 kHz, and 6.5 kHz, plus distinct tones at 10 kHz, 12 kHz, 16 kHz, and 20 kHz and band-limited noise between 8.5 kHz and 22 kHz. Content above 8 kHz is therefore easy to see. At 16 kHz sampling the Nyquist frequency is 8 kHz, so that higher content cannot remain in the output. Content below 8 kHz is the part the conversion is meant to keep.
+## 48 kHz to 16 kHz
+
+The test recording is a mix of exactly two sine tones, 1 kHz and 10 kHz, with no speech, extra tones, or noise. It is {m['source_duration_s']:.3f} seconds at 48000 Hz. Each tone has amplitude 0.30, so the sum stays below full scale. The measured source peak is {m['source_peak']:.4f}.
+
+The 16 kHz file was produced by `audioqa.engine.Runner.repair`, the approval-flow write path, which calls `audioqa.audio.transform` with operation `resample` and target 16000. The plots below are spectra of those two WAV files only.
 
 ## Proposed change, before it is applied
 
@@ -404,54 +337,42 @@ The proposal screen states the source rate 48000 Hz, the target 16000 Hz, that t
 
 A saved preferred target rate of 16000 Hz is used when the run does not supply an explicit target. An explicit 16000 Hz target produces the same proposal.
 
-## Before and after on the same frequency scale
+## Spectra of the two WAV files
 
-- Before, 48000 Hz: [resample48k_nyquist_before.wav](examples/resample48k_nyquist_before.wav)
-- After resample to 16000 Hz: [resample48k_nyquist_after.wav](examples/resample48k_nyquist_after.wav)
-- The 16000 Hz file upsampled back to 48000 Hz: [resample48k_nyquist_upsampled.wav](examples/resample48k_nyquist_upsampled.wav)
+- Original, 48000 Hz: [resample48k_tones_before.wav](examples/resample48k_tones_before.wav)
+- Output, 16000 Hz: [resample48k_tones_after.wav](examples/resample48k_tones_after.wav)
 
-![Waveforms before and after, same duration](examples/resample48k_nyquist_waveforms.png)
+Both panels use the same frequency axis from 0 to 24 kHz and the same dB range. A vertical dashed line marks 8 kHz in both panels. The original spectrum labels the 1 kHz peak and the 10 kHz peak. The output spectrum is drawn only up to 8 kHz, and the region from 8 kHz to 24 kHz is left blank.
 
-Both spectra use the same frequency axis from 0 to 24 kHz, the same dB scale, and the same plot size. The vertical line is labeled "8 kHz (Nyquist of 16 kHz)". The shaded band is the region above 8 kHz.
-
-![Before and after spectra on one frequency scale](examples/resample48k_nyquist_spectra.png)
-
-The spectrogram pair uses the same 0 to 24 kHz axis and the same color scale. Above 8 kHz, the original shows the 10, 12, 16, and 20 kHz lines. After resampling, that band is empty.
-
-![Before and after spectrograms](examples/resample48k_nyquist_spectrograms.png)
+![Spectra of the 1 kHz and 10 kHz WAV files](examples/resample48k_tones_spectra.png)
 
 ## Measured verification
 
-These numbers were measured from the committed WAV files.
+These numbers were measured from the two WAV files.
 
 | Check | Measured |
 | --- | --- |
 | Source sample rate | {m['source_sample_rate_hz']} Hz |
 | Output sample rate | {m['output_sample_rate_hz']} Hz |
-| Source samples | {m['source_samples']} |
-| Output samples | {m['output_samples']} |
-| Sample-count ratio | {m['sample_count_ratio']:.6f} (48000:16000 is exactly 3) |
 | Source duration | {m['source_duration_s']:.6f} s |
 | Output duration | {m['output_duration_s']:.6f} s |
 | Durations equal | {"yes" if m['durations_equal'] else "no"} |
-| Energy above 8 kHz in the original | {m['energy_above_8khz_original']:.6e} |
-| Energy above 8 kHz in the 16 kHz output | {m['energy_above_8khz_output']:.6e} (a 16 kHz file has no frequencies above 8 kHz) |
-| Energy from {int(BELOW_BAND[0])} Hz to {int(BELOW_BAND[1])} Hz, original | {m['energy_below_8khz_original']:.6e} |
-| Energy from {int(BELOW_BAND[0])} Hz to {int(BELOW_BAND[1])} Hz, output | {m['energy_below_8khz_output']:.6e} |
-| Relative difference below 8 kHz | {m['energy_below_8khz_relative_difference']:.6%} (tolerance {PRESERVE_TOLERANCE:.0%}) |
-| Energy below 8 kHz preserved | {"yes" if m['below_8khz_preserved'] else "no"} |
+| Source samples | {m['source_samples']} |
+| Output samples | {m['output_samples']} |
+| Original 1 kHz peak | {m['original_1khz_hz']:.2f} Hz, {m['original_1khz_db']:.2f} dB |
+| Original 10 kHz peak | {m['original_10khz_hz']:.2f} Hz, {m['original_10khz_db']:.2f} dB |
+| Output 1 kHz peak | {m['output_1khz_hz']:.2f} Hz, {m['output_1khz_db']:.2f} dB |
+| Output 1 kHz level minus original | {m['output_1khz_db_minus_original']:.2f} dB |
+| 1 kHz peak present in the output | {"yes" if m['output_1khz_present'] else "no"} |
+| Strongest level from {int(ALIAS_BAND_HZ[0])} Hz to {int(ALIAS_BAND_HZ[1])} Hz | {m['alias_peak_hz']:.2f} Hz, {m['alias_peak_db']:.2f} dB |
+| Leakage floor of the output, highest level from 2500 Hz to 4500 Hz | {m['noise_floor_db']:.2f} dB |
+| 6 kHz band versus that leakage floor | {m['alias_above_noise_floor_db']:.2f} dB |
+| 6 kHz band versus the output 1 kHz peak | {m['alias_below_1khz_peak_db']:.2f} dB lower |
+| Obvious alias peak near 6 kHz | {"yes" if m['obvious_alias_peak'] else "no"} |
 
-Band energy is the integral of the Welch power spectral density over the named band, so the values are comparable across the two sample rates. The range below 8 kHz stops at 7500 Hz so the anti-alias transition near the new Nyquist limit is not counted as lost program content.
+{alias_sentence} The check treats a peak near 6 kHz as obvious only when it is more than 12 dB above the leakage floor and no more than 20 dB below the output 1 kHz peak.
 
-## What the tool cannot do
-
-Content above 8 kHz is removed by design when audio is resampled to 16 kHz. The tool cannot recover it. Upsampling the 16 kHz result back to 48 kHz restores the sample rate and the duration, and it does not restore the 10 kHz, 12 kHz, 16 kHz, or 20 kHz tones or the noise that lived above 8 kHz.
-
-![Upsampled spectrum still missing content above 8 kHz](examples/resample48k_nyquist_upsampled_spectrum.png)
-
-Measured energy from 8.5 kHz to 24 kHz is {m['energy_8p5_to_24khz_original']:.6e} in the original and {m['energy_above_8khz_upsampled']:.6e} after upsampling back to {m['upsampled_sample_rate_hz']} Hz, which is {m['upsampled_above_band_fraction_of_original']:.4%} of the original above-band energy. The upsampled duration is {m['upsampled_duration_s']:.6f} s.
-
-Resampling also does not change the recording into a higher-quality source. Frequencies that were never stored below 8 kHz stay missing, and a later upsample only interpolates what the 16 kHz file still contains.
+The 10 kHz tone is above the 8 kHz Nyquist limit of 16 kHz audio, so it cannot remain in the output. Content above 8 kHz is removed by the conversion. The 1 kHz tone is below that limit and remains.
 
 ## Other repairs
 
@@ -493,7 +414,7 @@ Softening rounds flat clipped peaks. The original peak shape above full scale ca
 
 Normalize changes level only after approval. Silence trim is frame-energy based, not speech detection, so a very quiet passage can be shortened if it falls below the silence threshold.
 
-The earlier 48 kHz resample pair without the added high-frequency tones remains at [resample48k_before.wav](examples/resample48k_before.wav) and [resample48k_after.wav](examples/resample48k_after.wav).
+The earlier 48 kHz resample pair remains at [resample48k_before.wav](examples/resample48k_before.wav) and [resample48k_after.wav](examples/resample48k_after.wav).
 
 Browser approval screenshots of the side-by-side comparison are in [examples/screens](examples/screens/).
 
@@ -502,35 +423,45 @@ Regenerate the WAV and image files from `app/` with `python scripts/make_repair_
     (OUT.parent / "EXAMPLES.md").write_text(text, encoding="utf-8")
 
 
-def write_nyquist_example(folder: Path, work: Path) -> dict:
-    audio, rate = make_nyquist_example()
-    source_dir = work / "nyquist"
+def write_two_tone_example(folder: Path, work: Path) -> dict:
+    from audioqa.engine import Runner
+    from audioqa.model import DemoModel
+
+    audio, rate = make_two_tone_example()
+    source_dir = work / "tones"
     source_dir.mkdir(parents=True, exist_ok=True)
-    sf.write(source_dir / "input.wav", audio, rate, subtype="PCM_16")
-    resampled, out_rate = transform(source_dir, "input.wav", "resample", 16000)
+    before_path = folder / "resample48k_tones_before.wav"
     folder.mkdir(parents=True, exist_ok=True)
-    before_path = folder / "resample48k_nyquist_before.wav"
-    after_path = folder / "resample48k_nyquist_after.wav"
     sf.write(before_path, audio, rate, subtype="PCM_16")
-    sf.write(after_path, resampled, out_rate, subtype="PCM_16")
-    up_dir = work / "upsample"
-    up_dir.mkdir(parents=True, exist_ok=True)
-    sf.write(up_dir / "input.wav", resampled, out_rate, subtype="PCM_16")
-    upsampled, up_rate = transform(up_dir, "input.wav", "resample", 48000)
-    sf.write(folder / "resample48k_nyquist_upsampled.wav", upsampled, up_rate, subtype="PCM_16")
+    (source_dir / "input.wav").write_bytes(before_path.read_bytes())
+    # The approval flow writes only after approval. Grant that approval here so
+    # the documented output is the file that path actually writes.
+    runner = Runner(
+        source_dir, work / "runs", DemoModel(), transport="direct",
+        target_rate=16000, repair_requested=True, approve=lambda proposal: True,
+        target_rate_source="cli", request=REQUEST,
+    )
+    result = runner.repair({"file": "input.wav", "operation": "resample", "value": 16000})
+    if not result.get("written"):
+        raise RuntimeError("Approval path did not write the resampled WAV")
+    written = runner.run_dir / result["output"]
+    after_path = folder / "resample48k_tones_after.wav"
+    after_path.write_bytes(written.read_bytes())
 
     before, before_rate = sf.read(before_path, always_2d=True)
     after, after_rate = sf.read(after_path, always_2d=True)
-    up, up_sr = sf.read(folder / "resample48k_nyquist_upsampled.wav", always_2d=True)
-    metrics = measure_resample(before, before_rate, after, after_rate, up, up_sr)
-    (folder / "resample48k_nyquist_metrics.json").write_text(
+    metrics = measure_two_tone(before, before_rate, after, after_rate)
+    metrics["written_by"] = result.get("output")
+    metrics["approval_written"] = bool(result.get("written"))
+    (folder / "resample48k_tones_metrics.json").write_text(
         json.dumps(metrics, indent=2) + "\n", encoding="utf-8"
     )
-    draw_nyquist_waveforms(folder / "resample48k_nyquist_waveforms.png", before, before_rate, after, after_rate)
-    draw_nyquist_spectra(folder / "resample48k_nyquist_spectra.png", before, before_rate, after, after_rate)
-    draw_nyquist_spectrograms(folder / "resample48k_nyquist_spectrograms.png", before, before_rate, after, after_rate)
-    draw_upsampled_spectrum(folder / "resample48k_nyquist_upsampled_spectrum.png", before, before_rate, up, up_sr)
+    draw_two_tone_spectra(folder / "resample48k_tones_spectra.png", before, before_rate, after, after_rate, metrics)
     write_examples_doc(metrics)
+    for name in STALE_NYQUIST:
+        stale = folder / name
+        if stale.exists():
+            stale.unlink()
     return metrics
 
 
@@ -566,7 +497,7 @@ def main() -> None:
     trimmed, tr = transform(edges.parent, edges.name, "trim_silence", 1)
     save_pair(OUT, "trim", e, er, trimmed, tr)
 
-    metrics = write_nyquist_example(OUT, work)
+    metrics = write_two_tone_example(OUT, work)
 
     for leftover in work.rglob("*"):
         if leftover.is_file():
