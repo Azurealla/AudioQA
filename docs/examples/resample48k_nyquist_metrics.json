@@ -1,0 +1,35 @@
+{
+  "request": "Resample this 48 kHz audio to 16 kHz. Keep the original duration. Show me the proposed change before applying it, then compare the before-and-after spectra on the same frequency scale and mark 8 kHz.",
+  "source_sample_rate_hz": 48000,
+  "output_sample_rate_hz": 16000,
+  "source_samples": 192000,
+  "output_samples": 64000,
+  "sample_count_ratio": 3.0,
+  "expected_sample_count_ratio": 3.0,
+  "source_duration_s": 4.0,
+  "output_duration_s": 4.0,
+  "durations_equal": true,
+  "energy_above_8khz_original": 0.022825370959375278,
+  "energy_above_8khz_output": 0.0,
+  "energy_below_8khz_original": 0.01550182970675679,
+  "energy_below_8khz_output": 0.015517512515233289,
+  "energy_below_8khz_relative_difference": 0.0010116746715172027,
+  "below_band_hz": [
+    100.0,
+    7500.0
+  ],
+  "preserve_tolerance": 0.05,
+  "below_8khz_preserved": true,
+  "upsampled_sample_rate_hz": 48000,
+  "upsampled_duration_s": 4.0,
+  "energy_above_8khz_upsampled": 1.4538608795640386e-08,
+  "energy_8p5_to_24khz_original": 0.022813737099934787,
+  "upsampled_above_band_fraction_of_original": 6.372743199395396e-07,
+  "original_tone_psd_db": {
+    "10000": -23.165669242886867,
+    "12000": -23.90796317562404,
+    "16000": -24.76736299421195,
+    "20000": -27.866404719664907
+  },
+  "above_8khz_removed": true
+}

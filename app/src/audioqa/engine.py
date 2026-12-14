@@ -289,7 +289,12 @@ class Runner:
         digest = sha256(source)
         # Compute and validate in memory before asking for approval; no mutation.
         samples, rate = transform(self.root, args["file"], args["operation"], args["value"])
-        _, source_rate = load(self.root, args["file"])
+        source_samples, source_rate = load(self.root, args["file"])
+        source_duration_s = len(source_samples) / source_rate
+        output_duration_s = len(samples) / rate
+        # One output sample of slack covers resampler rounding; trim changes length on purpose.
+        duration_tolerance_s = max(1.0 / source_rate, 1.0 / rate) + 1e-9
+        duration_unchanged = abs(source_duration_s - output_duration_s) <= duration_tolerance_s
         approval_index = len(self.state["approvals"])
         output = self._stable_repair_output(args, approval_index)
         preview_name = f"{Path(args['file']).stem}-{args['operation']}-{approval_index}.wavpreview"
@@ -304,6 +309,11 @@ class Runner:
                     "target_rate_source": self.state.get("target_rate_source"),
                     "source_sample_rate": source_rate,
                     "output_sample_rate": rate,
+                    "source_duration_s": source_duration_s,
+                    "output_duration_s": output_duration_s,
+                    "expected_duration_unchanged": duration_unchanged,
+                    "written": False,
+                    "writes_only_after_approval": True,
                     "change_summary": describe_change(args["operation"], args["value"], source_rate),
                     "preview": f"previews/{preview_name}",
                     "preview_name": preview_name,
