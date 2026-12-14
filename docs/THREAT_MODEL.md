@@ -81,4 +81,4 @@ For contrast: under the same batch, C19 **baseline** and **v1_agent** were `PPP`
 
 ## Memory rule
 
-Kept across runs: last user-supplied or approved resample target (`preferred_target_rate`). Correction/deletion: `--set-memory-target-rate`, `--clear-memory`, or edit/delete the memory JSON. The value is shown as `remembered_target_rate` for clarification only.
+Kept across runs: last user-supplied or approved resample target (`preferred_target_rate`). Correction/deletion: `--set-memory-target-rate`, `--clear-memory`, or edit/delete the memory JSON. When a run omits the target rate, the saved value is applied as the requested target and shown on the approval proposal. It never authorizes a write.

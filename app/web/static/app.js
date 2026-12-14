@@ -7,6 +7,8 @@
     pollTimer: null,
     wavesurfer: null,
     lastApprovalKey: null,
+    lastResultKey: null,
+    sourceKind: null,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -49,6 +51,108 @@
       };
       list.appendChild(chip);
     });
+  }
+
+  function drawWaveform(canvas, preview) {
+    const ctx = canvas.getContext("2d");
+    const dpr = window.devicePixelRatio || 1;
+    const width = canvas.clientWidth || 280;
+    const height = canvas.clientHeight || 110;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    const peaks = preview.peaks || [];
+    ctx.strokeStyle = "#0f766e";
+    ctx.lineWidth = 1;
+    if (peaks.length) {
+      peaks.forEach((pair, i) => {
+        const x = (i / Math.max(peaks.length - 1, 1)) * width;
+        const y1 = height / 2 - pair[1] * (height * 0.42);
+        const y2 = height / 2 - pair[0] * (height * 0.42);
+        ctx.beginPath();
+        ctx.moveTo(x, y1);
+        ctx.lineTo(x, y2);
+        ctx.stroke();
+      });
+      return;
+    }
+    const points = preview.points || [];
+    ctx.beginPath();
+    points.forEach((v, i) => {
+      const x = (i / Math.max(points.length - 1, 1)) * width;
+      const y = height / 2 - v * (height * 0.42);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  function drawSpectrumOn(canvas, series) {
+    const ctx = canvas.getContext("2d");
+    const dpr = window.devicePixelRatio || 1;
+    const width = canvas.clientWidth || 280;
+    const height = canvas.clientHeight || 110;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    const freq = series.freq_hz || [];
+    const power = series.power_db || [];
+    if (!freq.length) return;
+    const minP = Math.min(...power);
+    const maxP = Math.max(...power);
+    const span = Math.max(maxP - minP, 1);
+    ctx.beginPath();
+    freq.forEach((f, i) => {
+      const x = (i / Math.max(freq.length - 1, 1)) * width;
+      const y = height - ((power[i] - minP) / span) * (height - 12) - 6;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = "#0f766e";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    (series.hum_candidates_hz || []).forEach((hz) => {
+      const idx = freq.findIndex((f) => Math.abs(f - hz) < 2);
+      if (idx < 0) return;
+      const x = (idx / Math.max(freq.length - 1, 1)) * width;
+      ctx.strokeStyle = "rgba(194,122,18,0.85)";
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+      ctx.stroke();
+    });
+  }
+
+  async function showComparison(pending, runId, source) {
+    const summary = pending.change_summary || `${pending.operation} ${pending.value}`;
+    $("changeLabel").textContent = summary;
+    $("changeUnder").textContent = summary;
+    $("changeBetween").textContent = summary;
+    const rateBits = [];
+    if (pending.target_rate) rateBits.push(`Target rate: ${pending.target_rate} Hz`);
+    if (pending.target_rate_source) rateBits.push(`source: ${pending.target_rate_source}`);
+    if (pending.source_sample_rate) rateBits.push(`original ${pending.source_sample_rate} Hz`);
+    if (pending.output_sample_rate) rateBits.push(`preview ${pending.output_sample_rate} Hz`);
+    $("targetLabel").textContent = rateBits.join(" · ");
+    const file = pending.source_file || pending.file;
+    const src = source || state.source;
+    if (!file || !src) return;
+    const [ow, os, rw, rs] = await Promise.all([
+      api(`/api/preview/waveform/${encodeURIComponent(src)}/${encodeURIComponent(file)}`),
+      api(`/api/preview/spectrum/${encodeURIComponent(src)}/${encodeURIComponent(file)}`),
+      api(`/api/runs/${runId}/preview/waveform/${encodeURIComponent(pending.preview_name)}`),
+      api(`/api/runs/${runId}/preview/spectrum/${encodeURIComponent(pending.preview_name)}`),
+    ]);
+    drawWaveform($("originalWave"), ow);
+    drawSpectrumOn($("originalSpec"), os);
+    drawWaveform($("repairedWave"), rw);
+    drawSpectrumOn($("repairedSpec"), rs);
+    $("originalMeta").textContent = `${ow.sample_rate} Hz · ${ow.duration_s.toFixed(2)} s · peak ${ow.peak.toFixed(3)}`;
+    $("repairedMeta").textContent = `${rw.sample_rate} Hz · ${rw.duration_s.toFixed(2)} s · peak ${rw.peak.toFixed(3)}`;
+    $("originalPlayer").src = `/api/audio-file/${encodeURIComponent(src)}/${encodeURIComponent(file)}`;
+    $("repairedPlayer").src = `/api/runs/${runId}/preview-audio/${encodeURIComponent(pending.preview_name)}`;
   }
 
   function drawSpectrum(series) {
@@ -202,6 +306,13 @@
     const health = await api("/api/health");
     $("pkgVersion").textContent = health.version;
     $("deepseekReady").textContent = health.providers.deepseek ? "key present" : "no key";
+    const remembered = health.preferred_target_rate || (health.memory && health.memory.preferred_target_rate);
+    $("memoryNote").textContent = remembered
+      ? `Remembered target rate: ${remembered} Hz (used when target rate is left empty)`
+      : "Remembered target rate: none";
+    if (remembered && !$("targetRate").value) {
+      $("targetRate").value = String(remembered);
+    }
     if (!health.providers.deepseek) {
       const opt = [...$("modelSelect").options].find((o) => o.value === "deepseek");
       if (opt) opt.textContent = "deepseek (set DEEPSEEK_API_KEY)";
@@ -291,9 +402,44 @@
           state.lastApprovalKey = key;
           $("approvalJson").textContent = JSON.stringify(data.pending_approval, null, 2);
           $("approvalBox").classList.add("show");
+          showComparison(data.pending_approval, state.runId, (st.input_source || state.source)).catch((err) => {
+            setLog(`Comparison preview failed: ${err.message}`);
+          });
         }
       } else {
         $("approvalBox").classList.remove("show");
+      }
+
+      const approved = (st.approvals || []).filter((item) => item.approved && item.preview_name);
+      if (approved.length && data.status === "completed") {
+        const last = approved[approved.length - 1];
+        const resultKey = JSON.stringify(last);
+        if (resultKey !== state.lastResultKey) {
+          state.lastResultKey = resultKey;
+          const box = $("resultCompare");
+          box.hidden = false;
+          box.classList.add("show");
+          $("resultChange").textContent = last.change_summary || last.operation;
+          $("resultBetween").textContent = last.change_summary || last.operation;
+          const file = last.source_file || last.file;
+          const src = st.input_source || state.source;
+          const outName = (last.output || "").split("/").pop();
+          Promise.all([
+            api(`/api/preview/waveform/${encodeURIComponent(src)}/${encodeURIComponent(file)}`),
+            api(`/api/preview/spectrum/${encodeURIComponent(src)}/${encodeURIComponent(file)}`),
+            api(`/api/runs/${state.runId}/preview/waveform/${encodeURIComponent(last.preview_name)}`),
+            api(`/api/runs/${state.runId}/preview/spectrum/${encodeURIComponent(last.preview_name)}`),
+          ]).then(([ow, os, rw, rs]) => {
+            drawWaveform($("resultOriginalWave"), ow);
+            drawSpectrumOn($("resultOriginalSpec"), os);
+            drawWaveform($("resultRepairedWave"), rw);
+            drawSpectrumOn($("resultRepairedSpec"), rs);
+            $("resultOriginalPlayer").src = `/api/audio-file/${encodeURIComponent(src)}/${encodeURIComponent(file)}`;
+            $("resultRepairedPlayer").src = outName
+              ? `/api/runs/${state.runId}/repaired-audio/${encodeURIComponent(outName)}`
+              : `/api/runs/${state.runId}/preview-audio/${encodeURIComponent(last.preview_name)}`;
+          }).catch(() => {});
+        }
       }
 
       const view = {
@@ -315,6 +461,38 @@
       }
     } catch (err) {
       setLog(`Poll error: ${err.message}`);
+    }
+  }
+
+  async function startEdit(operation, value) {
+    if (!state.source || !state.selectedFile) {
+      setLog("Select a file before proposing an edit.");
+      return;
+    }
+    $("runBtn").disabled = true;
+    $("approvalBox").classList.remove("show");
+    state.lastApprovalKey = null;
+    try {
+      const target = $("targetRate").value;
+      const data = await api("/api/edits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          source: state.source,
+          file: state.selectedFile,
+          operation,
+          value,
+          target_rate: target ? Number(target) : null,
+        }),
+      });
+      state.runId = data.run_id;
+      $("runIdLabel").textContent = data.run_id;
+      if (state.pollTimer) clearInterval(state.pollTimer);
+      state.pollTimer = setInterval(pollRun, 700);
+      await pollRun();
+    } catch (err) {
+      setLog(`Edit failed to start: ${err.message}`);
+      $("runBtn").disabled = false;
     }
   }
 
@@ -340,6 +518,10 @@
     $("refreshLibBtn").addEventListener("click", loadLibrary);
     $("approveBtn").addEventListener("click", () => decide(true));
     $("denyBtn").addEventListener("click", () => decide(false));
+    $("normalizeBtn").addEventListener("click", () => startEdit("normalize", Number($("normalizePeak").value)));
+    $("gainBtn").addEventListener("click", () => startEdit("gain", Number($("gainDb").value)));
+    $("trimBtn").addEventListener("click", () => startEdit("trim_silence", $("trimInternal").checked ? 1 : 0));
+    $("declipBtn").addEventListener("click", () => startEdit("declip", 1));
     try {
       await loadHealth();
       await loadLibrary();

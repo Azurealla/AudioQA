@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import sys
 
-from audioqa.audio import inspect, spectrum
+from audioqa.audio import inspect, preview_metrics, spectrum
 
 
 class DirectTools:
@@ -17,6 +17,8 @@ class DirectTools:
             return inspect(self.root, arguments["file"], arguments.get("target_rate"))
         if action == "analyze_spectrum":
             return spectrum(self.root, arguments["file"])
+        if action == "preview_repair":
+            return preview_metrics(self.root, arguments["file"], arguments["operation"], arguments["value"])
         raise ValueError("Unknown measurement tool")
 
 

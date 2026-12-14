@@ -24,7 +24,7 @@ flowchart TD
     WRITE -->|"Results"| HOST
 
     HOST <-->|"Save / restore / post-write recover"| STATE[("State<br/>state.json + recoverable_ops")]
-    HOST <-->|"Advisory only"| MEMORY[("Memory<br/>preferred_target_rate")]
+    HOST <-->|"Requested target when omitted"| MEMORY[("Memory<br/>preferred_target_rate")]
     HOST --> TRACE[("Traces<br/>trace.jsonl")]
     HOST --> REPORT["Report<br/>JSON / HTML"]
     OUTPUT -.->|"Playback"| REPORT

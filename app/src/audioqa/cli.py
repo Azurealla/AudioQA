@@ -10,6 +10,58 @@ from audioqa import memory as memory_store
 from audioqa.model import DemoModel, DeepSeekModel, LMStudioModel, OllamaModel
 
 
+def _run_cli_edits(args, edits, approve) -> dict:
+    """Apply explicit volume / silence / declip edits through the same approval gate."""
+    import asyncio as _asyncio
+    from datetime import datetime, timezone
+    import uuid
+    from audioqa.engine import Runner
+    from audioqa.model import DemoModel
+
+    mem = memory_store.load()
+    runner = Runner(
+        args.input, args.output, DemoModel(), transport="direct",
+        policy="agent", target_rate=args.target_rate, repair_requested=True,
+        request="Apply requested edit", approve=approve,
+        memory=mem, target_rate_source="cli" if args.target_rate else None,
+    )
+    runner.state["status"] = "running"
+    results = []
+    for name in runner.files:
+        inspect_args = {"file": name}
+        if runner.state.get("target_rate"):
+            inspect_args["target_rate"] = runner.state["target_rate"]
+        try:
+            from audioqa.audio import inspect
+            measured = inspect(runner.root, name, runner.state.get("target_rate"))
+            runner.state["history"].append({"action": "inspect_audio", "arguments": inspect_args, "result": measured})
+        except Exception as error:
+            runner.state["history"].append({"action": "inspect_audio", "arguments": inspect_args, "error": str(error)})
+            continue
+        for operation, value in edits:
+            try:
+                result = runner.repair({"file": name, "operation": operation, "value": value})
+                runner.state["history"].append({
+                    "action": "propose_repair",
+                    "arguments": {"file": name, "operation": operation, "value": value},
+                    "result": result,
+                })
+                results.append(result)
+            except Exception as error:
+                runner.state["history"].append({
+                    "action": "propose_repair",
+                    "arguments": {"file": name, "operation": operation, "value": value},
+                    "error": str(error),
+                })
+    runner.state["status"] = "completed"
+    runner.state["elapsed_s"] = 0.0
+    runner.state["run_dir"] = str(runner.run_dir)
+    runner.state["report"] = {"findings": [], "summary": "Explicit CLI edit; approval required before write."}
+    runner.checkpoint()
+    runner.write_report()
+    return runner.state
+
+
 def main():
     load_dotenv()
     parser = argparse.ArgumentParser(description="AudioQA final-oriented audio quality agent")
@@ -30,6 +82,12 @@ def main():
     parser.add_argument("--max-steps", type=int, default=24)
     parser.add_argument("--max-seconds", type=float, default=180)
     parser.add_argument("--max-tokens", type=int, default=30000)
+    parser.add_argument("--gain-db", type=float, help="Propose a gain adjustment in dB and ask for approval")
+    parser.add_argument("--normalize", type=float, nargs="?", const=0.89,
+                        help="Normalize peak to this level (default 0.89) and ask for approval")
+    parser.add_argument("--trim-silence", choices=["edges", "internal"],
+                        help="Trim leading/trailing silence, or also long internal gaps, after approval")
+    parser.add_argument("--declip", action="store_true", help="Propose clipped-peak softening and ask for approval")
     args = parser.parse_args()
 
     if args.show_memory:
@@ -54,7 +112,24 @@ def main():
         print(json.dumps(proposal, ensure_ascii=False, indent=2))
         return input("Create this processed audio? Type yes to approve: ").strip().lower() == "yes"
 
+    edits = []
+    if args.gain_db is not None:
+        edits.append(("gain", float(args.gain_db)))
+    if args.normalize is not None:
+        edits.append(("normalize", float(args.normalize)))
+    if args.trim_silence:
+        edits.append(("trim_silence", 1 if args.trim_silence == "internal" else 0))
+    if args.declip:
+        edits.append(("declip", 1))
+
     try:
+        if edits:
+            if args.input is None:
+                parser.error("Provide an input folder for an edit")
+            state = _run_cli_edits(args, edits, approve)
+            print(f"Status: {state['status']} | simulated=True | resumed=False")
+            print(f"Report: {state['run_dir']}/report.html")
+            return
         model = {
             "demo": DemoModel,
             "lmstudio": LMStudioModel,

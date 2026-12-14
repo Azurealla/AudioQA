@@ -14,6 +14,7 @@ Evidence-driven **WAV quality agent** for EE599. AudioQA diagnoses short recordi
 | Evaluation cases (20 frozen; held-out C13–C17) | [docs/EVALUATION_CASES.md](docs/EVALUATION_CASES.md), [app/evaluation/cases.json](app/evaluation/cases.json) |
 | Results by version | [results/](results/) (`v1/`, `v2/`, `v3/`) |
 | Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/architecture.mmd](docs/architecture.mmd) |
+| Repair examples | [docs/EXAMPLES.md](docs/EXAMPLES.md) |
 | Setup / evaluation | [docs/SETUP_AND_EVALUATION.md](docs/SETUP_AND_EVALUATION.md) |
 | Threat model (+ class-security mapping / C19–C20) | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) |
 | F3 before/after (C05 / C01 keep decision) | [docs/F3_BEFORE_AFTER.md](docs/F3_BEFORE_AFTER.md) |
@@ -81,7 +82,11 @@ python -m audioqa.web
 
 Open **http://127.0.0.1:8765** in a browser.
 
-Flow: pick a library fixture or upload a WAV → view **waveform / spectrum** → choose provider (demo / deepseek / lmstudio / ollama) → run agent or baseline → **Approve / Deny** repairs → read report, trace, tokens, cost, and the inspect → spectrum → propose repair → approval → finish progress strip.
+Flow: pick a library fixture or upload a WAV → view **waveform / spectrum** → choose provider (demo / deepseek / lmstudio / ollama) → run agent or baseline → compare the original and repaired preview side by side (players, waveform, and spectrum) with the change label and target rate → **Approve / Deny** on the same screen → read report, trace, tokens, cost, and the inspect → spectrum → propose repair → approval → finish progress strip.
+
+A saved `preferred_target_rate` is used as the requested target when the target-rate field is left empty. The proposal shows that target before approval. Manual proposals for normalize, gain, silence trim, and declip also wait for approval.
+
+Before/after hum and clipping examples, with waveform and spectrum images, are in [docs/EXAMPLES.md](docs/EXAMPLES.md).
 
 The web console is another host UI; it **does not bypass** MCP tools, host-side approval, or traces.
 
@@ -117,7 +122,16 @@ python -m audioqa.cli --set-memory-target-rate 16000
 python -m audioqa.cli --clear-memory
 ```
 
-Interrupted runs are marked `status: interrupted` in `state.json`; resume **does not redo completed external tool calls**. If a WAV was written after approval but the completion checkpoint was not saved, resume uses `recoverable_ops` to verify existing outputs, remeasure, and finish the record. The memory rule stores only `preferred_target_rate`; use the commands above to show / set / clear it.
+Interrupted runs are marked `status: interrupted` in `state.json`; resume **does not redo completed external tool calls**. If a WAV was written after approval but the completion checkpoint was not saved, resume uses `recoverable_ops` to verify existing outputs, remeasure, and finish the record. The memory rule stores only `preferred_target_rate`. When a run does not supply a target rate, that saved value is the requested target and is bound into inspection. It never authorizes a write. Use the commands above to show / set / clear it.
+
+Explicit edits, each still requiring approval:
+
+```bash
+python -m audioqa.cli data/generated/quiet --model demo --normalize 0.89
+python -m audioqa.cli data/generated/quiet --model demo --gain-db 6
+python -m audioqa.cli data/generated/silence_edges --model demo --trim-silence internal
+python -m audioqa.cli data/generated/clipped_heavy --model demo --declip
+```
 
 ---
 

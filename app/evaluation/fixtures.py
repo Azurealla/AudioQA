@@ -91,6 +91,12 @@ def write_wav(path: Path, audio: np.ndarray, rate: int) -> Path:
     return path
 
 
+def write_clipped_wav(path: Path, audio: np.ndarray, rate: int) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sf.write(path, np.clip(np.asarray(audio, dtype=np.float64), -1.0, 1.0), rate, subtype="PCM_16")
+    return path
+
+
 # Named recipes used by cases.json. Parameters are the eval contract.
 RECIPES: dict[str, dict[str, Any]] = {
     # Ordinary / representative singles
@@ -162,6 +168,22 @@ RECIPES: dict[str, dict[str, Any]] = {
         "hum_hz": None, "hum_snr_db": None, "clip_fraction": 0.0, "gain": 1.0,
         "leading_silence_s": 0.0, "channels": 1,
     },
+    "hum_loud": {
+        "duration_s": 4.0, "rate": 16000, "carrier": "speech", "noise_snr_db": 36.0,
+        "hum_hz": 50, "hum_snr_db": -2.0, "clip_fraction": 0.0, "gain": 1.0,
+        "leading_silence_s": 0.0, "channels": 1, "f0": 196.0,
+    },
+    "clipped_heavy": {
+        "duration_s": 3.5, "rate": 16000, "carrier": "speech", "noise_snr_db": 32.0,
+        "hum_hz": None, "hum_snr_db": None, "clip_fraction": 0.0, "gain": 1.0,
+        "leading_silence_s": 0.0, "channels": 1, "hard_clip": 0.38,
+    },
+    "silence_edges": {
+        "duration_s": 3.0, "rate": 16000, "carrier": "speech", "noise_snr_db": 32.0,
+        "hum_hz": None, "hum_snr_db": None, "clip_fraction": 0.0, "gain": 1.0,
+        "leading_silence_s": 0.7, "trailing_silence_s": 0.6, "internal_silence_s": 0.8,
+        "channels": 1,
+    },
     "loud_clean": {
         "duration_s": 3.0, "rate": 16000, "carrier": "speech", "noise_snr_db": 36.0,
         "hum_hz": None, "hum_snr_db": None, "clip_fraction": 0.0, "gain": 1.8,
@@ -228,9 +250,24 @@ def synthesize(recipe: dict[str, Any], *, seed: int | None = None) -> tuple[np.n
     clip_fraction = float(recipe.get("clip_fraction") or 0.0)
     if clip_fraction > 0:
         audio = force_clip_fraction(audio, clip_fraction)
+    hard_clip = recipe.get("hard_clip")
+    if hard_clip:
+        # Drive the waveform into the rails so flat tops are obvious.
+        audio = np.clip(audio / float(hard_clip) * 2.4, -1.0, 1.0)
     lead = float(recipe.get("leading_silence_s") or 0.0)
     if lead > 0:
         audio = leading_silence(audio, rate, lead)
+    internal = float(recipe.get("internal_silence_s") or 0.0)
+    if internal > 0 and audio.ndim == 1 and len(audio) > rate:
+        mid = len(audio) // 2
+        gap = np.zeros(int(internal * rate), dtype=np.float64)
+        audio = np.concatenate([audio[:mid], gap, audio[mid:]])
+    trail = float(recipe.get("trailing_silence_s") or 0.0)
+    if trail > 0:
+        pad = np.zeros(int(trail * rate), dtype=np.float64)
+        audio = np.concatenate([audio, pad]) if audio.ndim == 1 else np.concatenate(
+            [audio, np.zeros((len(pad), audio.shape[1]))], axis=0
+        )
     return audio, rate
 
 
@@ -259,6 +296,8 @@ def make_fixture(kind: str, root: Path) -> Path:
     if kind not in RECIPES and kind not in ("corrupt",):
         raise ValueError(f"Unknown fixture: {kind}")
     audio, rate = synthesize(resolve_recipe(kind))
+    if kind == "clipped_heavy":
+        return write_clipped_wav(root / "input.wav", audio, rate)
     return write_wav(root / "input.wav", audio, rate)
 
 

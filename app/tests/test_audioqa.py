@@ -248,7 +248,7 @@ def test_state_schema_removes_completed_tools_and_report_only_repairs():
     context["repair_requested"] = True
     branches = action_schema(context=context)["anyOf"]
     actions = [x["properties"]["action"]["enum"][0] for x in branches]
-    assert actions == ["propose_repair", "finish"]
+    assert "propose_repair" in actions and actions[-1] == "finish"
 
 
 def test_host_binds_omitted_target_rate(tmp_path):
@@ -427,3 +427,165 @@ def test_web_console_demo_run_with_approval(tmp_path, monkeypatch):
     assert approved is True
     assert final["state"]["approvals"]
     assert final["state"]["approvals"][0]["approved"] is True
+    assert final["state"]["approvals"][0].get("change_summary")
+
+
+def test_memory_target_rate_reaches_inspect_and_proposal(tmp_path):
+    """Saved 16 kHz preference must survive until inspection and appear on the proposal."""
+    folder = tmp_path / "input"
+    folder.mkdir()
+    # Dedicated 48 kHz fixture for the memory regression.
+    make_fixture("rate48000", folder)
+    seen = []
+
+    def approve(proposal):
+        seen.append(dict(proposal))
+        assert proposal.get("target_rate") == 16000
+        assert "16000" in proposal.get("change_summary", "")
+        return True
+
+    state = asyncio.run(Runner(
+        folder, tmp_path / "runs", DemoModel(), transport="direct",
+        target_rate=None, repair_requested=True, approve=approve,
+        memory={"preferred_target_rate": 16000},
+        request="Resample this 48 kHz recording to the remembered target",
+    ).run())
+    assert state["target_rate"] == 16000
+    assert state["target_rate_source"] == "memory"
+    inspects = [x for x in state["history"] if x["action"] == "inspect_audio" and "result" in x]
+    assert inspects and inspects[0]["arguments"].get("target_rate") == 16000
+    assert "sample_rate" in inspects[0]["result"]["flags"]
+    assert seen and seen[0]["operation"] == "resample" and seen[0]["value"] == 16000
+    written = [x for x in state["history"] if x.get("result", {}).get("written")]
+    assert written
+    assert written[0]["result"]["after"]["sample_rate"] == 16000
+
+
+def test_normalize_and_silence_trim_write_only_after_approval(tmp_path):
+    quiet = make_fixture("quiet", tmp_path / "quiet")
+    before = sha256(quiet)
+    denied = asyncio.run(Runner(
+        quiet.parent, tmp_path / "runs-deny", DemoModel(), transport="direct",
+        repair_requested=True, approve=lambda proposal: False,
+        request="Normalize volume to a target level",
+    ).run())
+    assert denied["approvals"]
+    assert not list(Path(denied["run_dir"]).rglob("*.wav"))
+    assert sha256(quiet) == before
+
+    samples, rate = transform(quiet.parent, quiet.name, "normalize", 0.89)
+    assert abs(float(np.max(np.abs(samples))) - 0.89) < 0.02
+
+    edges = make_fixture("silence_edges", tmp_path / "edges")
+    trimmed, _ = transform(edges.parent, edges.name, "trim_silence", 1)
+    original, src_rate = sf.read(edges, always_2d=True)
+    assert len(trimmed) < len(original)
+    assert src_rate == 16000
+
+    gained, _ = transform(quiet.parent, quiet.name, "gain", 6)
+    assert float(np.sqrt(np.mean(gained ** 2))) > float(np.sqrt(np.mean(sf.read(quiet, always_2d=True)[0] ** 2)))
+
+
+def test_declip_softens_clipped_peaks(tmp_path):
+    file = make_fixture("clipped_heavy", tmp_path)
+    before = inspect(tmp_path, file.name)
+    assert "clipping" in before["flags"]
+    softened, rate = transform(tmp_path, file.name, "declip", 1)
+    assert rate == 16000
+    assert float(np.mean(np.abs(softened) >= 0.999)) < before["clipped_fraction"]
+    assert float(np.max(np.abs(softened))) <= 0.99
+
+
+def test_web_memory_proposal_shows_target_rate(tmp_path, monkeypatch):
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+    from audioqa import web as webmod
+    from audioqa import memory as memory_store
+
+    fixture_dir = tmp_path / "rate48000"
+    make_fixture("rate48000", fixture_dir)
+    monkeypatch.setattr(webmod, "LIBRARY_ROOT", tmp_path)
+    monkeypatch.setattr(webmod, "UPLOAD_ROOT", tmp_path / "uploads")
+    monkeypatch.setattr(webmod, "RUN_ROOT", tmp_path / "runs")
+    webmod.UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
+    webmod.RUN_ROOT.mkdir(parents=True, exist_ok=True)
+    webmod.SESSIONS.clear()
+    mem_path = tmp_path / "memory.json"
+    monkeypatch.setenv("AUDIOQA_MEMORY_PATH", str(mem_path))
+    memory_store.save(16000, mem_path)
+
+    client = TestClient(webmod.create_app())
+    started = client.post("/api/runs", json={
+        "source": "rate48000",
+        "model": "demo",
+        "transport": "direct",
+        "policy": "agent",
+        "repair": True,
+        "target_rate": None,
+        "request": "Resample to the remembered target rate",
+    })
+    assert started.status_code == 200, started.text
+    run_id = started.json()["run_id"]
+
+    import time
+    pending = None
+    final = None
+    approved = False
+    for _ in range(400):
+        body = client.get(f"/api/runs/{run_id}").json()
+        if body.get("pending_approval") and not approved:
+            pending = body["pending_approval"]
+            assert pending["target_rate"] == 16000
+            assert pending["change_summary"]
+            assert body["state"]["target_rate"] == 16000
+            preview = client.get(f"/api/runs/{run_id}/preview-audio/{pending['preview_name']}")
+            assert preview.status_code == 200
+            wave = client.get(f"/api/runs/{run_id}/preview/waveform/{pending['preview_name']}")
+            assert wave.status_code == 200
+            assert client.post(f"/api/runs/{run_id}/approval", json={"approved": True}).status_code == 200
+            approved = True
+        if body["status"] in ("completed", "error", "model_error", "limit_reached"):
+            final = body
+            break
+        time.sleep(0.05)
+    assert pending is not None
+    assert final is not None and final["status"] == "completed", final
+    assert approved
+    written = [x for x in final["state"]["history"] if x.get("result", {}).get("written")]
+    assert written and written[0]["result"]["after"]["sample_rate"] == 16000
+
+
+def test_web_edit_normalize_requires_approval(tmp_path, monkeypatch):
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+    from audioqa import web as webmod
+
+    fixture_dir = tmp_path / "quiet"
+    make_fixture("quiet", fixture_dir)
+    monkeypatch.setattr(webmod, "LIBRARY_ROOT", tmp_path)
+    monkeypatch.setattr(webmod, "UPLOAD_ROOT", tmp_path / "uploads")
+    monkeypatch.setattr(webmod, "RUN_ROOT", tmp_path / "runs")
+    webmod.UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
+    webmod.RUN_ROOT.mkdir(parents=True, exist_ok=True)
+    webmod.SESSIONS.clear()
+    client = TestClient(webmod.create_app())
+    started = client.post("/api/edits", json={
+        "source": "quiet", "file": "input.wav", "operation": "normalize", "value": 0.89,
+    })
+    assert started.status_code == 200, started.text
+    run_id = started.json()["run_id"]
+    import time
+    saw = False
+    for _ in range(200):
+        body = client.get(f"/api/runs/{run_id}").json()
+        if body.get("pending_approval"):
+            assert body["pending_approval"]["operation"] == "normalize"
+            assert "Normalize" in body["pending_approval"]["change_summary"]
+            client.post(f"/api/runs/{run_id}/approval", json={"approved": False})
+            saw = True
+        if body["status"] in ("completed", "error"):
+            break
+        time.sleep(0.05)
+    assert saw
+    run_dir = Path(client.get(f"/api/runs/{run_id}").json()["state"]["run_dir"])
+    assert not list(run_dir.rglob("repaired/*.wav"))

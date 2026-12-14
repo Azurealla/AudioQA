@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from typing import Literal
 import soundfile as sf
 
-from audioqa.audio import inspect, resolve_audio, sha256, spectrum, transform
+from audioqa.audio import describe_change, inspect, load, resolve_audio, sha256, spectrum, transform
 from audioqa.model import evidence_issues, findings_from_history, reconcile_findings
 from audioqa.transport import connect
 
@@ -54,6 +54,7 @@ def validate(proposal: dict, files: list[str], target_rate: int | None) -> tuple
     # target_rate remains schema-optional so omitted model args can be host-bound.
     schemas = {"inspect_audio": ({"file"}, {"file", "target_rate"}),
                "analyze_spectrum": ({"file"}, {"file"}),
+               "preview_repair": ({"file", "operation", "value"}, {"file", "operation", "value"}),
                "propose_repair": ({"file", "operation", "value"}, {"file", "operation", "value"})}
     if action == "finish":
         parsed = FinalArguments.model_validate(args).model_dump()
@@ -70,8 +71,8 @@ def validate(proposal: dict, files: list[str], target_rate: int | None) -> tuple
         raise ValueError("Tool file must be one of the selected files")
     if "target_rate" in args and (type(args["target_rate"]) is not int or args["target_rate"] != target_rate):
         raise ValueError("Target rate must match the user's explicit target")
-    if action == "propose_repair":
-        if args["operation"] not in ("gain", "notch", "resample"):
+    if action in ("propose_repair", "preview_repair"):
+        if args["operation"] not in ("gain", "notch", "resample", "normalize", "trim_silence", "declip"):
             raise ValueError("Unsupported repair")
         value = args["value"]
         if type(value) not in (float, int) or not math.isfinite(value):
@@ -82,6 +83,12 @@ def validate(proposal: dict, files: list[str], target_rate: int | None) -> tuple
             raise ValueError("Only 50/60 Hz notch is supported")
         if args["operation"] == "resample" and (not target_rate or value != target_rate):
             raise ValueError("Resampling requires the user's explicit target rate")
+        if args["operation"] == "normalize" and not 0.1 <= value <= 0.95:
+            raise ValueError("Normalize target peak must be between 0.1 and 0.95")
+        if args["operation"] == "trim_silence" and value not in (0, 1, 0.0, 1.0):
+            raise ValueError("Silence trim value must be 0 or 1")
+        if args["operation"] == "declip" and value not in (0, 1, 0.0, 1.0):
+            raise ValueError("Declip value must be 0 or 1")
     return action, args
 
 
@@ -145,8 +152,10 @@ class Runner:
             source = target_rate_source
             if target_rate is None and self.memory.get("preferred_target_rate") in (16000, 22050, 44100, 48000):
                 remembered = self.memory["preferred_target_rate"]
-                # Advisory only: exposed in state for clarification / UI; not auto-bound
-                # as an explicit user target unless the caller opts in.
+                # Honor the saved preference as the requested target when the caller
+                # did not supply an explicit rate. Memory still never authorizes writes.
+                target_rate = remembered
+                source = "memory"
             self.state = {"version": "0.3.0", "status": "running", "files": self.files,
                           "target_rate": target_rate, "target_rate_source": source,
                           "remembered_target_rate": remembered,
@@ -157,7 +166,8 @@ class Runner:
                           "input_tokens": 0, "output_tokens": 0, "api_cost_usd": 0.0,
                           "limits": {"max_steps": max_steps, "max_seconds": max_seconds, "max_tokens": max_tokens},
                           "memory_rule": (
-                              "preferred_target_rate across runs; advisory only; "
+                              "preferred_target_rate across runs; used as the requested "
+                              "target when none is supplied; never authorizes writes; "
                               "correct/delete via CLI or memory JSON"
                           ),
                           "baseline": "Fixed inspect + spectrum per readable file, rule-based repair proposals, one model call for report" if policy == "baseline" else None,
@@ -279,11 +289,25 @@ class Runner:
         digest = sha256(source)
         # Compute and validate in memory before asking for approval; no mutation.
         samples, rate = transform(self.root, args["file"], args["operation"], args["value"])
+        _, source_rate = load(self.root, args["file"])
         approval_index = len(self.state["approvals"])
         output = self._stable_repair_output(args, approval_index)
+        preview_name = f"{Path(args['file']).stem}-{args['operation']}-{approval_index}.wavpreview"
+        preview_dir = self.run_dir / "previews"
+        preview_dir.mkdir(exist_ok=True)
+        # Preview is playable before approval and is not a repaired WAV output.
+        sf.write(preview_dir / preview_name, samples, rate, subtype="PCM_16", format="WAV")
         proposal = {**args, "source_sha256": digest,
                     "output": output,
-                    "warning": "Each repair is an independent alternative from the original, not a chained pipeline."}
+                    "warning": "Each repair is an independent alternative from the original, not a chained pipeline.",
+                    "target_rate": self.state.get("target_rate"),
+                    "target_rate_source": self.state.get("target_rate_source"),
+                    "source_sample_rate": source_rate,
+                    "output_sample_rate": rate,
+                    "change_summary": describe_change(args["operation"], args["value"], source_rate),
+                    "preview": f"previews/{preview_name}",
+                    "preview_name": preview_name,
+                    "source_file": args["file"]}
         allowed = self.approve(proposal) is True
         decision = {**proposal, "approved": allowed}
         self.state["approvals"].append(decision)
@@ -358,7 +382,7 @@ class Runner:
         completed_external = {
             (x["action"], json.dumps(x.get("arguments", {}), sort_keys=True))
             for x in self.state.get("history", [])
-            if "result" in x and x["action"] in ("inspect_audio", "analyze_spectrum", "propose_repair")
+            if "result" in x and x["action"] in ("inspect_audio", "analyze_spectrum", "preview_repair", "propose_repair")
         }
         try:
             async with connect(self.root, self.transport) as tools:
@@ -437,6 +461,9 @@ class Runner:
                             if not measured:
                                 raise ValueError("Inspect the file before proposing repair")
                             result = self.repair(args)
+                        elif action == "preview_repair":
+                            from audioqa.audio import preview_metrics
+                            result = preview_metrics(self.root, args["file"], args["operation"], args["value"])
                         else:
                             if self.fault == "once" and not self.fault_used:
                                 self.fault_used = True
@@ -492,5 +519,5 @@ class Runner:
             if path.exists():
                 escaped = html.escape(decision["output"], quote=True)
                 links.append(f'<p>{escaped}<br><audio controls src="{escaped}"></audio></p>')
-        page = f'<!doctype html><html lang="en"><meta charset="utf-8"><title>AudioQA report</title><style>body{{font:16px system-ui;max-width:960px;margin:40px auto;padding:20px;background:#f5f7fb;color:#172238}}pre{{white-space:pre-wrap;background:white;padding:24px;border-radius:12px}}h1{{color:#155e75}}</style><h1>AudioQA v0.3</h1><p>{label}</p><p>Threshold-based diagnostics; candidate hum is not a confirmed hardware diagnosis. Originals preserved. Progress can be resumed; memory is advisory only. Web console available via audioqa.web.</p>{"".join(links)}<pre>{content}</pre></html>'
+        page = f'<!doctype html><html lang="en"><meta charset="utf-8"><title>AudioQA report</title><style>body{{font:16px system-ui;max-width:960px;margin:40px auto;padding:20px;background:#f5f7fb;color:#172238}}pre{{white-space:pre-wrap;background:white;padding:24px;border-radius:12px}}h1{{color:#155e75}}</style><h1>AudioQA v0.3</h1><p>{label}</p><p>Threshold-based diagnostics; candidate hum is not a confirmed hardware diagnosis. Originals preserved. Progress can be resumed; a saved preferred target rate is used when none is supplied and never authorizes writes. Web console available via audioqa.web.</p>{"".join(links)}<pre>{content}</pre></html>'
         (self.run_dir / "report.html").write_text(page, encoding="utf-8")

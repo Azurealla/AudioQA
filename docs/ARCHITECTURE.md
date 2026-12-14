@@ -29,7 +29,7 @@ flowchart TD
     WRITE -->|"Results"| HOST
 
     HOST <-->|"Save / restore / post-write recover"| STATE[("State<br/>state.json + recoverable_ops")]
-    HOST <-->|"Advisory only"| MEMORY[("Memory<br/>preferred_target_rate")]
+    HOST <-->|"Requested target when omitted"| MEMORY[("Memory<br/>preferred_target_rate")]
     HOST --> TRACE[("Traces<br/>trace.jsonl")]
     HOST --> REPORT["Report<br/>JSON / HTML"]
     OUTPUT -.->|"Playback"| REPORT
@@ -75,4 +75,5 @@ No audio write tool is exposed through MCP. Model and tool requests cannot appro
 - **Host-bound target_rate:** when the user supplies a target, the host injects it into `inspect_audio` even if the model omits the argument.
 - **Evidence reconcile:** finish findings cannot keep objective labels absent from measurement flags.
 - **Resume:** `--resume RUN_DIR` restores `state.json` and continues; identical completed external actions are not re-executed. If an approved WAV was written but the completion checkpoint did not land, resume **remeasures** the existing output from `recoverable_ops` and continues.
-- **Memory:** `preferred_target_rate` in `AUDIOQA_MEMORY_PATH` / `~/.audioqa/memory.json`; `--show-memory`, `--set-memory-target-rate`, `--clear-memory` (advisory only).
+- **Memory:** `preferred_target_rate` in `AUDIOQA_MEMORY_PATH` / `~/.audioqa/memory.json`; `--show-memory`, `--set-memory-target-rate`, `--clear-memory`. When a run omits the target rate, the saved preference is applied as the requested target and shown on the approval proposal. Memory never authorizes writes.
+- **Edits:** gain, normalize-to-peak, silence trim, notch, resample, and clipped-peak softening are host proposals. `preview_repair` is a read-only MCP tool. CLI flags `--gain-db`, `--normalize`, `--trim-silence`, and `--declip` use the same approval gate.
